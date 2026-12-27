@@ -3525,7 +3525,7 @@ dependencies = [
 
 [[package]]
 name = "moirai-cut-desktop"
-version = "0.8.0"
+version = "0.12.2"
 dependencies = [
  "gpui",
 ]
@@ -3540,6 +3540,7 @@ dependencies = [
  "fs2",
  "futures-util",
  "libc",
+ "moirai-knowledge",
  "reqwest",
  "rusqlite",
  "serde",
@@ -3550,7 +3551,17 @@ dependencies = [
  "tokio-util",
  "toml 0.8.23",
  "tower",
+ "ttf-parser 0.25.1",
  "uuid",
+]
+
+[[package]]
+name = "moirai-knowledge"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

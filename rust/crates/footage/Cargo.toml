@@ -6,6 +6,7 @@ license = "MIT"
 description = "Local product footage ingestion, review and NAS publishing"
 
 [dependencies]
+moirai-knowledge = { path = "../knowledge" }
 anyhow = "1"
 axum = "0.8"
 base64 = "0.22"
@@ -20,6 +21,7 @@ sha2 = "0.10"
 tokio = { version = "1", features = ["full"] }
 tokio-util = { version = "0.7", features = ["io"] }
 toml = "0.8"
+ttf-parser = "0.25.1"
 uuid = { version = "1", features = ["v4"] }
 tower = { version = "0.5", features = ["util"] }
 

@@ -76,6 +76,7 @@ export async function proxyFootage(request: Request, segments: string[]) {
 			"content-length",
 			"content-range",
 			"accept-ranges",
+			"x-moirai-ticks",
 		]) {
 			const value = response.headers.get(name);
 			if (value) responseHeaders.set(name, value);

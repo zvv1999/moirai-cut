@@ -8,9 +8,20 @@
 
 ![Moirai Cut shared human-agent timeline](docs/brand/assets/moirai-cut-launch-landscape.png)
 
-> **v0.8.0 Public Preview** — Moirai Cut is ready for local editing and
+> **v0.12.2 Public Preview** — Moirai Cut is ready for local editing and
 > Agent-driven workflows. The project format and integration surface may still
 > evolve before 1.0, with migration notes published in the changelog.
+
+## 素材与参考工程自动混剪
+
+在支持读图和本地命令的 Agent 中使用 [moirai-audible 6.5.2](tools/moirai-engine/moirai-audible/SKILL.md)，
+提供素材文件夹和参考工程。Moirai 在本地复用已核对的素材区间和剪辑规则，
+生成参考复刻、局部裂变和新脚本三套有声成片，以及可继续编辑的剪映草稿。
+如果参考工程的时间线无法读取，请按提示改用可读取的工程导出。
+
+- [macOS 构建及核验](tools/moirai-engine/REPRODUCE.md)
+- [输入、选镜、字幕与交付说明](tools/moirai-engine/使用说明.md)
+- [Skill 配置](tools/moirai-engine/moirai-audible/配置.md)
 
 ## Moirai Cut 是什么
 

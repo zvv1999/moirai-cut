@@ -13,6 +13,7 @@ import type { ResizeSide } from "@/timeline/group-resize";
 import type { SnapPoint } from "@/timeline/snapping";
 import type { TimelineElement } from "@/timeline";
 import { resolveActiveTrimMode } from "@/timeline/precision-trim";
+import { useLinkedResize } from "./linked-resize";
 
 export type { ResizeSide };
 
@@ -35,6 +36,7 @@ export function useTimelineResize({
 		(state) => state.precisionTrimMode,
 	);
 	const { selectedElements } = useElementSelection();
+	const linked = useLinkedResize();
 
 	const config: ResizeConfig = {
 		zoomLevel,
@@ -59,14 +61,16 @@ export function useTimelineResize({
 					updates: patch as Partial<TimelineElement>,
 				})),
 			}),
-		commitElements: (updates) =>
+		commitElements: (updates) => {
+			if (linked.intercept(updates)) return;
 			editor.timeline.updateElements({
 				updates: updates.map(({ trackId, elementId, patch }) => ({
 					trackId,
 					elementId,
 					patch: patch as Partial<TimelineElement>,
 				})),
-			}),
+			});
+		},
 		onSnapPointChange,
 	};
 	const configRef = useCommittedRef(config);
@@ -85,6 +89,16 @@ export function useTimelineResize({
 	return {
 		isResizing: controller.isResizing,
 		resizeView: controller.view,
-		handleResizeStart: controller.onResizeStart,
+		linkedResizeDialog: linked.dialog,
+		handleResizeStart: (
+			args: Parameters<ResizeController["onResizeStart"]>[0],
+		) => {
+			linked.start(
+				args.element,
+				args.side,
+				config.getTrimMode() === "standard",
+			);
+			controller.onResizeStart(args);
+		},
 	};
 }

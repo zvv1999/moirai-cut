@@ -28,6 +28,10 @@ use std::{
 };
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
+mod hypit;
+mod production;
+mod understanding;
+
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Config {
@@ -143,6 +147,10 @@ pub fn router(app: Shared) -> Router {
         .merge(location::router())
         .merge(crate::tag_settings::router())
         .merge(crate::preview::router())
+        .merge(hypit::router())
+        .merge(understanding::router())
+        .merge(production::router())
+        .merge(crate::recipes::router())
         .route("/state", get(state))
         .route("/releases", get(releases))
         .route("/releases/{id}", get(editor_asset))
@@ -200,6 +208,16 @@ async fn blocking<T: Send + 'static>(
 
 #[derive(Default, Deserialize)]
 struct Search {
+    desk: Option<bool>,
+    speech: Option<String>,
+    more: Option<String>,
+    featured: Option<bool>,
+    min: Option<f64>,
+    max: Option<f64>,
+    sku: Option<String>,
+    tier: Option<String>,
+    source: Option<String>,
+    distinct: Option<bool>,
     q: Option<String>,
     status: Option<String>,
     role: Option<String>,
@@ -215,17 +233,29 @@ async fn state(State(app): State<Shared>, Query(search): Query<Search>) -> ApiRe
         shots.retain(|shot| shot.status != "deleted");
         let all_shots = shots.clone();
         let counts=json!({"sources":sources.len(),"pendingConfirm":shots.iter().filter(|s|["draft","review","tag_review"].contains(&s.status.as_str())).count(),"processing":shots.iter().filter(|s|["tagging","recognizing","rendering","publishing"].contains(&s.status.as_str())).count(),"draft":shots.iter().filter(|s|s.status=="draft").count(),"review":shots.iter().filter(|s|s.status=="review").count(),"tagReview":shots.iter().filter(|s|s.status=="tag_review").count(),"published":shots.iter().filter(|s|s.status=="published").count()});
-        if let Some(status)=search.status.filter(|s|!s.is_empty()){shots.retain(|s|if status=="pending_confirm" {["draft","review","tag_review"].contains(&s.status.as_str())}else{s.status==status});}
-        if let Some(role)=search.role.filter(|s|!s.is_empty()){shots.retain(|s|s.roles.iter().any(|r|r.role==role));}
-        if let Some(tag)=search.tag.filter(|s|!s.is_empty()){shots.retain(|s|s.tags.contains(&tag));}
+        if let Some(status)=search.status.as_ref().filter(|s|!s.is_empty()){shots.retain(|s|if status=="pending_confirm" {["draft","review","tag_review"].contains(&s.status.as_str())}else{s.status==*status});}
+        if let Some(role)=search.role.as_ref().filter(|s|!s.is_empty()){shots.retain(|s|s.roles.iter().any(|r|r.role==*role));}
+        if let Some(tag)=search.tag.as_ref().filter(|s|!s.is_empty()){shots.retain(|s|s.tags.contains(tag));}
         if let Some(category)=search.category {
             let settings=app.db.transaction(crate::tag_settings::current)?;
             shots.retain(|s|settings.groups.get(category).is_some_and(|group|s.tags.iter().any(|tag|group.contains(tag))));
         }
-        if let Some(query)=search.q.filter(|s|!s.trim().is_empty()){
+        let mut desk=Value::Null;
+        let mut by_id=std::collections::HashMap::new();
+        if search.desk.unwrap_or(false) {
+            desk=app.db.transaction(|db|understanding::catalog::desk(db,&search,&shots))?;
+            if let Some(rows)=desk["items"].take().as_array(){
+                for (n,v) in rows.iter().enumerate(){by_id.insert(v["id"].as_str().unwrap_or_default().to_owned(),(n,v.clone()));}
+            }
+            shots.retain(|s|by_id.get(&s.id).is_some_and(|(_,row)|row["revision"]==s.revision));
+            if search.q.as_ref().is_some_and(|q|!q.trim().is_empty()){shots.sort_by_key(|s|by_id[&s.id].0);}
+        } else if let Some(query)=search.q.filter(|s|!s.trim().is_empty()){
             let query=query.to_lowercase();shots.retain(|s|{
                 let product=sources.iter().find(|a|a.id==s.source_id).map(|a|a.product.as_str()).unwrap_or("");
-                format!("{} {} {} {}",s.name,s.description,s.tags.join(" "),product).to_lowercase().contains(&query)
+                let d=&s.details;
+                [s.name.as_str(),&s.description,product,&d.subject,&d.action,&d.scene,&d.composition,&d.camera,&d.mood,&s.evidence]
+                    .into_iter().chain(s.tags.iter().map(String::as_str))
+                    .any(|text|text.to_lowercase().contains(&query))
             });
         }
         let all_jobs=app.db.list::<Job>("job")?;
@@ -237,7 +267,13 @@ async fn state(State(app): State<Shared>, Query(search): Query<Search>) -> ApiRe
         let endpoint=model::current_endpoint(&app.home);
         let model_settings=app.db.get::<ModelSettings>("settings","model").unwrap_or_default();
         let tag_settings=app.db.transaction(crate::tag_settings::current)?;
-        let sources=sources.iter().map(|s|{let mut v=serde_json::to_value(s).unwrap();let obj=v.as_object_mut().unwrap();obj.remove("path");obj.insert("previewReady".into(),json!(app.media.source_dir(&s.id).join("preview.mp4").is_file() && app.media.source_dir(&s.id).join("poster.jpg").is_file()));if let Some(shot)=all_shots.iter().find(|shot|shot.source_id==s.id && shot.direct_upload) {obj.insert("directUpload".into(),json!(true));obj.insert("status".into(),json!(shot.status));obj.insert("error".into(),json!(shot.error));}let sync=all_jobs.iter().find(|j|j.kind=="sync_source" && j.target_id==s.id);obj.insert("nasSync".into(),json!(sync.map(|j|j.status.as_str()).unwrap_or(if s.nas_relative_path.is_some(){"succeeded"}else{"local_only"})));v}).collect::<Vec<_>>();
+        let sources=sources.iter().map(|s|{let mut v=serde_json::to_value(s).unwrap();let obj=v.as_object_mut().unwrap();obj.remove("path");
+        if let Some((online,sampled))=understanding::managed::status(&app,s) {
+            obj.insert("linkedOriginal".into(),json!(true));
+            obj.insert("originalOnline".into(),json!(online));
+            obj.insert("sampledPreview".into(),json!(sampled));
+        }
+        obj.insert("previewReady".into(),json!(app.media.source_dir(&s.id).join("preview.mp4").is_file() && app.media.source_dir(&s.id).join("poster.jpg").is_file()));if let Some(shot)=all_shots.iter().find(|shot|shot.source_id==s.id && shot.direct_upload) {obj.insert("directUpload".into(),json!(true));obj.insert("status".into(),json!(shot.status));obj.insert("error".into(),json!(shot.error));}let sync=all_jobs.iter().find(|j|j.kind=="sync_source" && j.target_id==s.id);obj.insert("nasSync".into(),json!(sync.map(|j|j.status.as_str()).unwrap_or(if s.nas_relative_path.is_some(){"succeeded"}else{"local_only"})));v}).collect::<Vec<_>>();
         let shots=shots.iter().map(|s|{let mut v=serde_json::to_value(s).unwrap();let obj=v.as_object_mut().unwrap();obj.insert("labelsConfirmed".into(),json!(confirmations.iter().any(|c|c.shot_id==s.id)||s.status=="published"||all_jobs.iter().any(|j|j.kind=="publish"&&j.target_id==s.id&&j.status=="succeeded")));obj.insert("hasOutput".into(),json!(s.output_path.is_some()));obj.remove("outputPath");obj.remove("publishedPath");let publish=all_jobs.iter().find(|j|j.kind=="publish" && j.target_id==s.id && j.revision+1==s.revision);let sync=publish.and_then(|p|all_jobs.iter().find(|j|j.kind=="sync_release" && j.target_id==p.id));obj.insert("nasSync".into(),json!(sync.map(|j|j.status.as_str()).unwrap_or("local_only")));v}).collect::<Vec<_>>();
         let shots = shots.into_iter().map(|mut shot| {
             if let Some(source_shot) = all_shots.iter().find(|s| Some(s.id.as_str()) == shot["id"].as_str()) {
@@ -248,11 +284,12 @@ async fn state(State(app): State<Shared>, Query(search): Query<Search>) -> ApiRe
                 shot["labelsConfirmed"] = json!(confirmations.iter().any(|c| Some(c.shot_id.as_str()) == shot["id"].as_str() && c.revision > revision));
             }
             let release = all_jobs.iter().filter(|job| job.kind == "publish" && job.status == "succeeded" && Some(job.target_id.as_str()) == shot["id"].as_str()).max_by_key(|job| job.revision);
+            if let Some((_,info))=by_id.get(shot["id"].as_str().unwrap_or("")){shot["index"]=info.clone();}
             shot["publishedRelease"] = release.map(|job| json!({"id":job.id,"revision":job.revision + 1})).unwrap_or(Value::Null);
             shot
         }).collect::<Vec<_>>();
         let sources = sources.into_iter().map(|mut s| {s["hasShot"] = json!(all_shots.iter().any(|shot|Some(shot.source_id.as_str())==s["id"].as_str()));s}).collect::<Vec<_>>();
-        Ok(Json(json!({"tagSettings":tag_settings,"storage":location::summary(&app)?,"products":products::summary(&app.db.list::<Product>("product")?),"sources":sources,"shots":shots,"jobs":jobs,"counts":counts,"settings":model_settings,
+        Ok(Json(json!({"desk":desk,"tagSettings":tag_settings,"storage":location::summary(&app)?,"products":products::summary(&app.db.list::<Product>("product")?),"sources":sources,"shots":shots,"jobs":jobs,"counts":counts,"settings":model_settings,
             "runtime":{"syncToNas":sync_to_nas,"localRoot":app.config.data_dir,"nasOnline":sync_to_nas && nas.is_ok(),"nasError":nas.err().map(|e|e.to_string()),"nasRoot":location.nas_root,"endpoint":endpoint.as_ref().map(|e|e.base_url.clone()).ok(),"endpointError":endpoint.err().map(|e|e.to_string()),"dailyTarget":100,"outputAspect":"9:16"}})))
     }).await
 }
@@ -295,6 +332,10 @@ struct ImportQuery {
     batch: String,
     #[serde(default)]
     direct: bool,
+    #[serde(default)]
+    hypit: bool,
+    #[serde(default)]
+    breakdown: bool,
 }
 async fn upload(
     State(app): State<Shared>,
@@ -306,6 +347,16 @@ async fn upload(
         query.filename.len() <= 500 && query.product.len() <= 1000 && query.batch.len() <= 500,
         "导入字段过长",
     )?;
+    if query.hypit || query.breakdown {
+        ensure_api(
+            !(query.direct || (query.hypit && query.breakdown)),
+            "请选择一种导入方式",
+        )?;
+        ensure_api(!crate::edge::coordinator(), "请在本机素材库中操作")?;
+        if query.hypit {
+            hypit::require_engine()?;
+        }
+    }
     let temp = app.config.data_dir.join("uploads").join(id());
     tokio::fs::create_dir_all(temp.parent().unwrap()).await?;
     let result = async {
@@ -328,13 +379,17 @@ async fn upload(
         return Err(e.into());
     }
     blocking(move || {
-        let result = ingest_mode(
+        let result = ingest_as(
             &app,
             &temp,
             &query.filename,
             &query.product,
             &query.batch,
-            query.direct,
+            if query.hypit || query.breakdown {
+                ImportMode::Breakdown
+            } else {
+                ImportMode::standard(query.direct)
+            },
         );
         let _ = fs::remove_file(&temp);
         let result = result?;
@@ -384,7 +439,38 @@ pub(crate) fn ingest_mode(
     batch: &str,
     direct: bool,
 ) -> Result<Value> {
-    if direct {
+    ingest_as(
+        app,
+        input,
+        name,
+        product,
+        batch,
+        ImportMode::standard(direct),
+    )
+}
+
+#[derive(PartialEq)]
+enum ImportMode {
+    Original,
+    Direct,
+    Breakdown,
+}
+impl ImportMode {
+    fn standard(direct: bool) -> Self {
+        if direct { Self::Direct } else { Self::Original }
+    }
+}
+
+fn ingest_as(
+    app: &App,
+    input: &Path,
+    name: &str,
+    product: &str,
+    batch: &str,
+    mode: ImportMode,
+) -> Result<Value> {
+    let direct = mode == ImportMode::Direct;
+    if mode != ImportMode::Original {
         ensure!(
             ["mp4", "mov", "m4v", "webm", "mkv", "avi"].contains(&media_extension(name).as_str()),
             "分镜支持 MP4、MOV、M4V、WebM、MKV、AVI 视频"
@@ -415,10 +501,21 @@ pub(crate) fn ingest_mode(
         fs::File::open(&original)?.sync_all()?;
         ensure!(storage::hash(&original)? == sha, "源文件导入期间发生变化");
         source.path = original.to_string_lossy().into();
+        if mode == ImportMode::Breakdown {
+            app.media.prepare(&source)?;
+            source.status = "review".into();
+        }
         app.db.transaction(|db| {
             // Recheck under the write transaction: simultaneous uploads must not both insert.
             if let Some(existing) = duplicate_import(db, &sha)? {
                 return Ok(existing);
+            }
+            if mode == ImportMode::Breakdown {
+                store::put(db, "source", &source.id, &source)?;
+                if sync_enabled(db) {
+                    enqueue_sync(db, "sync_source", &source.id, 0)?;
+                }
+                return Ok(json!({"sourceId":source.id,"duplicate":false}));
             }
             if direct {
                 let shot = Shot {
@@ -554,13 +651,18 @@ async fn edit(
     Ok(Json(app.db.transaction(|db| {
         let mut shot = store::get::<Shot>(db, "shot", &shot_id)?;
         let source = store::get::<Source>(db, "source", &shot.source_id)?;
+        let review = edit.sku_review.clone();
+        let action = edit.action_range;
+        let old = (shot.start_ticks, shot.end_ticks);
         edit.apply(&mut shot, &source)?;
+        understanding::actions::range(db, &shot, &source, old, action)?;
+        understanding::actions::review(db, &mut shot, review)?;
         audit(db, &shot, "edit")?;
         store::put(db, "shot", &shot.id, &shot)?;
         Ok(shot)
     })?))
 }
-fn audit(db: &rusqlite::Connection, shot: &Shot, action: &str) -> Result<()> {
+pub(crate) fn audit(db: &rusqlite::Connection, shot: &Shot, action: &str) -> Result<()> {
     let review = Review {
         id: id(),
         shot_id: shot.id.clone(),
@@ -588,7 +690,12 @@ async fn confirm_labels(
         let mut shot = store::get::<Shot>(db, "shot", &shot_id)?;
         ensure!(shot.status != "rejected", "请先恢复已淘汰分镜");
         let source = store::get::<Source>(db, "source", &shot.source_id)?;
+        let review = edit.sku_review.clone();
+        let action = edit.action_range;
+        let old = (shot.start_ticks, shot.end_ticks);
         edit.apply(&mut shot, &source)?;
+        understanding::actions::range(db, &shot, &source, old, action)?;
+        understanding::actions::review(db, &mut shot, review)?;
         ensure!(
             !shot.description.trim().is_empty(),
             "确认打标前请填写画面描述"
@@ -833,6 +940,45 @@ async fn delete_source(
     Ok(Json(json!({"deleted":true})))
 }
 
+pub(crate) fn manual_shot(source: &Source) -> Shot {
+    Shot {
+        tag_evidence: vec![],
+        analyzed_tags: vec![],
+        labels_need_review: false,
+        product_recognition_status: String::new(),
+        keep_original_audio: false,
+        is_featured: false,
+        details: Default::default(),
+        has_holiday: false,
+        holiday_tags: vec![],
+        product_tags: vec![],
+        product_matches: vec![],
+        direct_upload: false,
+        id: id(),
+        source_id: source.id.clone(),
+        revision: 1,
+        name: format!("{} 手工分镜", source.name),
+        start_ticks: 0,
+        end_ticks: source.duration_ticks,
+        description: String::new(),
+        tags: vec![],
+        roles: vec![],
+        unsupported_claims: vec![],
+        evidence: "人工创建，待核对完整动作".into(),
+        recipe: Recipe::default(),
+        status: "draft".into(),
+        error: None,
+        quality_issues: vec![],
+        output_path: None,
+        output_sha256: None,
+        published_path: None,
+        analysis_run_id: String::new(),
+        model_id: "human".into(),
+        input_mode: "manual".into(),
+        created_at: now(),
+    }
+}
+
 async fn manual(
     State(app): State<Shared>,
     ApiPath(source_id): ApiPath<String>,
@@ -857,42 +1003,7 @@ async fn manual(
             ["review", "failed"].contains(&source.status.as_str()),
             "请等待原片分析完成"
         );
-        let shot = Shot {
-            tag_evidence: vec![],
-            analyzed_tags: vec![],
-            labels_need_review: false,
-            product_recognition_status: String::new(),
-            keep_original_audio: false,
-            is_featured: false,
-            details: Default::default(),
-            has_holiday: false,
-            holiday_tags: vec![],
-            product_tags: vec![],
-            product_matches: vec![],
-            direct_upload: false,
-            id: id(),
-            source_id: source.id.clone(),
-            revision: 1,
-            name: format!("{} 手工分镜", source.name),
-            start_ticks: 0,
-            end_ticks: source.duration_ticks,
-            description: String::new(),
-            tags: vec![],
-            roles: vec![],
-            unsupported_claims: vec![],
-            evidence: "人工创建，待核对完整动作".into(),
-            recipe: Recipe::default(),
-            status: "draft".into(),
-            error: None,
-            quality_issues: vec![],
-            output_path: None,
-            output_sha256: None,
-            published_path: None,
-            analysis_run_id: String::new(),
-            model_id: "human".into(),
-            input_mode: "manual".into(),
-            created_at: now(),
-        };
+        let shot = manual_shot(&source);
         audit(db, &shot, "manual")?;
         store::put(db, "shot", &shot.id, &shot)?;
         source.status = "review".into();
@@ -1122,6 +1233,7 @@ fn execute_job(app: &App, job: &Job) -> Result<()> {
                 "revision_conflict"
             );
             let source = app.db.get::<Source>("source", &previous.source_id)?;
+            understanding::managed::require_link(app, &source)?;
             app.media.prepare(&source)?;
             let config = app.db.get::<AnalysisSettings>("model_config", &job.id)?;
             let endpoint = model::current_endpoint(&app.home)?;
@@ -1236,6 +1348,7 @@ fn execute_job(app: &App, job: &Job) -> Result<()> {
                 "revision_conflict"
             );
             let source = app.db.get::<Source>("source", &shot.source_id)?;
+            understanding::managed::require_link(app, &source)?;
             recognize_products(app, job, &source, &mut shot, false)?;
             shot.status = if shot.direct_upload {
                 "tag_review"
@@ -1267,6 +1380,7 @@ fn execute_job(app: &App, job: &Job) -> Result<()> {
                 "revision_conflict"
             );
             let source = app.db.get::<Source>("source", &shot.source_id)?;
+            understanding::managed::require_link(app, &source)?;
             app.media.prepare(&source)?;
             app.db.transaction(|db| {
                 if sync_enabled(db) {
@@ -1303,6 +1417,7 @@ fn execute_job(app: &App, job: &Job) -> Result<()> {
         }
         "archive" => {
             let mut source = app.db.get::<Source>("source", &job.target_id)?;
+            understanding::managed::require_link(app, &source)?;
             if source.nas_relative_path.is_some()
                 || app
                     .db
@@ -1333,6 +1448,7 @@ fn execute_job(app: &App, job: &Job) -> Result<()> {
         }
         "analyze" => {
             let mut source = app.db.get::<Source>("source", &job.target_id)?;
+            understanding::managed::require_link(app, &source)?;
             // A process may stop after committing results but before marking its job complete.
             if source.status == "review" {
                 return Ok(());
@@ -1383,15 +1499,24 @@ fn execute_job(app: &App, job: &Job) -> Result<()> {
                 "revision_conflict"
             );
             let source = app.db.get::<Source>("source", &shot.source_id)?;
+            understanding::managed::require_link(app, &source)?;
             let frames = app.media.frame_times(&source)?;
-            shot.start_ticks = *frames
-                .iter()
-                .min_by_key(|&&p| p.abs_diff(shot.start_ticks))
-                .context("无可用帧")?;
-            shot.end_ticks = *frames
-                .iter()
-                .min_by_key(|&&p| p.abs_diff(shot.end_ticks))
-                .context("无可用帧")?;
+            let aligned = app
+                .db
+                .transaction(|db| understanding::actions::align_review(db, &shot, &frames))?;
+            if let Some((start, end, _)) = &aligned {
+                shot.start_ticks = *start;
+                shot.end_ticks = *end;
+            } else {
+                shot.start_ticks = *frames
+                    .iter()
+                    .min_by_key(|&&p| p.abs_diff(shot.start_ticks))
+                    .context("无可用帧")?;
+                shot.end_ticks = *frames
+                    .iter()
+                    .min_by_key(|&&p| p.abs_diff(shot.end_ticks))
+                    .context("无可用帧")?;
+            }
             validate_range(shot.start_ticks, shot.end_ticks, source.duration_ticks)?;
             let (output, issues) = app.media.render(&shot, &source)?;
             shot.output_sha256 = Some(storage::hash(&output)?);
@@ -1402,6 +1527,9 @@ fn execute_job(app: &App, job: &Job) -> Result<()> {
             app.db.transaction(|db| {
                 let current = store::get::<Shot>(db, "shot", &shot.id)?;
                 ensure!(current.revision == job.revision, "revision_conflict");
+                if let Some((_, _, record)) = aligned {
+                    understanding::actions::record_alignment(db, &shot, record)?;
+                }
                 if auto_publish {
                     let mut publish = Job::new("publish", &shot.id, shot.revision);
                     publish.id = publish_id;
@@ -1551,6 +1679,7 @@ pub fn media_mime(path: &Path) -> &'static str {
         "webm" => "video/webm",
         "mkv" => "video/x-matroska",
         "avi" => "video/x-msvideo",
+        "wav" => "audio/wav",
         _ => "video/mp4",
     }
 }
@@ -1599,7 +1728,14 @@ async fn media_file(
         "source" => {
             let source = app.db.get::<Source>("source", &id)?;
             match variant.as_str() {
-                "original" if source.status != "deleted" => PathBuf::from(&source.path),
+                "original" if source.status != "deleted" => {
+                    let media = app.clone();
+                    blocking(move || {
+                        understanding::managed::require_link(&media, &source)?;
+                        Ok(PathBuf::from(&source.path))
+                    })
+                    .await?
+                }
                 "preview" => app.media.source_dir(&source.id).join("preview.mp4"),
                 "poster" => app.media.source_dir(&source.id).join("poster.jpg"),
                 _ => return Err(anyhow::anyhow!("媒体不存在").into()),
@@ -1616,6 +1752,14 @@ async fn media_file(
         }
         _ => return Err(anyhow::anyhow!("媒体不存在").into()),
     };
+    stream_media(path, &headers, variant == "poster").await
+}
+
+async fn stream_media(
+    path: PathBuf,
+    headers: &HeaderMap,
+    jpeg: bool,
+) -> ApiResult<axum::response::Response> {
     let mut file = tokio::fs::File::open(&path)
         .await
         .context("媒体文件不存在")?;
@@ -1639,7 +1783,7 @@ async fn media_file(
         .status(if partial { 206 } else { 200 })
         .header(
             header::CONTENT_TYPE,
-            if variant == "poster" {
+            if jpeg {
                 "image/jpeg"
             } else {
                 media_mime(&path)

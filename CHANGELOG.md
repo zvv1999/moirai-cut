@@ -4,6 +4,18 @@ All notable Moirai Cut changes are documented here. The repository is in develop
 preview and follows semantic versioning for public release artifacts; project
 schema and Agent surfaces may still change with migration notes.
 
+## 0.12.2 — 2026-12-27
+
+- Connect source media, reviewed shot ranges, SKU evidence, reusable editing
+  rules and production history to the existing Moirai library and timeline.
+- Use the moirai-audible 6.5.2 Skill with a footage folder and a reference
+  project to create a reference cut, a locked-shot variation and a new script.
+- Screen actual shot ranges for overlays and near duplicates, check narration
+  against product evidence, and split captions on spoken phrases.
+- Keep timing, editable text, clip speeds and separate audio in Jianying
+  handoffs. Preserve the original files and report gaps in usable footage.
+- Refresh audited dependencies and document the macOS build inputs.
+
 ## 0.8.0 — 2026-10-26
 
 Editable project bundles and evidence-based video Agent review.

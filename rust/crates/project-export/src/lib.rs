@@ -43,6 +43,10 @@ pub struct Clip {
     pub text: String,
     pub font: String,
     pub font_size: f64,
+    #[serde(default)]
+    pub high_contrast: bool,
+    #[serde(default)]
+    pub video_rate: Option<f64>,
     pub color: String,
     pub link: String,
 }
@@ -78,6 +82,8 @@ pub struct Plan {
     pub video: Vec<Track>,
     pub audio: Vec<Track>,
     pub bakes: Vec<Bake>,
+    #[serde(default)]
+    pub editability: Vec<Value>,
     pub warnings: Vec<String>,
     pub subtitles: String,
 }
@@ -174,6 +180,8 @@ fn clip(element: &Value, start: i64, end: i64) -> Clip {
         text: String::new(),
         font: String::new(),
         font_size: 48.0,
+        high_contrast: false,
+        video_rate: None,
         color: "#ffffff".into(),
         link: String::new(),
     }
@@ -208,10 +216,10 @@ fn animated(e: &Value) -> bool {
         .as_object()
         .is_some_and(|a| a.values().any(populated))
 }
-fn visual_bake(e: &Value) -> bool {
+fn visual_bake(e: &Value, native_rate: bool) -> bool {
     let p = &e["params"];
     animated(e)
-        || retimed(e)
+        || (!native_rate && retimed(e))
         || populated(&e["effects"])
         || populated(&e["masks"])
         || populated(&e["motionTracking"])
@@ -295,6 +303,7 @@ pub fn plan(input: &Value) -> Result<Plan, String> {
         video: vec![],
         audio: vec![],
         bakes: vec![],
+        editability: vec![],
         warnings: vec![],
         subtitles: String::new(),
     };
@@ -464,7 +473,15 @@ pub fn plan(input: &Value) -> Result<Plan, String> {
             c.enabled &= !flag(track, "hidden");
             c.x = num(params, "transform.positionX", 0.0);
             c.y = num(params, "transform.positionY", 0.0);
-            let bake = visual_bake(e)
+            let rate = num(&e["retime"], "rate", 1.0);
+            let native_rate = p.target == "jianying"
+                && c.kind == "video"
+                && e["isSourceAudioEnabled"] == false
+                && (0.65..1.0).contains(&rate)
+                && !flag(&e["retime"], "reverse")
+                && !populated(&e["retime"]["curve"])
+                && e["retime"]["freezeFrameAt"].is_null();
+            let bake = visual_bake(e, native_rate)
                 || mixed_rate
                 || source.as_ref().is_some_and(|s| s.requires_bake)
                 || ["graphic", "sticker"].contains(&c.kind.as_str())
@@ -491,6 +508,8 @@ pub fn plan(input: &Value) -> Result<Plan, String> {
             } else if c.kind == "text" {
                 c.text = text(params, "content", &text(params, "caption.primaryText", ""));
                 c.font = text(params, "fontFamily", "Arial");
+                c.high_contrast = flag(params, "background.enabled")
+                    && text(params, "background.color", "") == "#151619cc";
                 c.font_size = num(params, "fontSize", 15.0) * height as f64 / 90.0;
                 c.scale = num(params, "transform.scaleX", 1.0);
                 c.color = text(params, "color", "#ffffff");
@@ -505,10 +524,14 @@ pub fn plan(input: &Value) -> Result<Plan, String> {
                 if s.width == 0 || s.height == 0 {
                     return Err(format!("Missing source dimensions: {}", c.name));
                 }
+                if native_rate {
+                    c.video_rate = Some(rate);
+                }
                 c.scale = (width as f64 / s.width as f64).min(height as f64 / s.height as f64)
                     * num(params, "transform.scaleX", 1.0);
                 if !s.still
-                    && num(e, "trimStart", 0.0) / TICKS + (end - start) as f64 / p.fps()
+                    && num(e, "trimStart", 0.0) / TICKS
+                        + (end - start) as f64 * c.video_rate.unwrap_or(1.0) / p.fps()
                         > s.duration_seconds + 1.0 / p.fps()
                 {
                     return Err(format!("Clip exceeds original media: {}", c.name));
@@ -580,6 +603,20 @@ pub fn plan(input: &Value) -> Result<Plan, String> {
             .any(|c| c.source == s.id)
             || p.bakes.iter().any(|b| b.id == s.id)
     });
+    // Derive the handoff inventory from the final track graph. A global
+    // transition, for instance, can collapse several requested layers.
+    for c in p.video.iter().chain(&p.audio).flat_map(|t| &t.clips) {
+        let bake = p.bakes.iter().find(|b| b.id == c.source);
+        let editable = match c.kind.as_str() {
+            "text" => vec!["text", "timing", "position", "size", "color"],
+            "audio" => vec!["timing", "gain"],
+            _ => vec!["timing", "position", "scale"],
+        };
+        p.editability.push(json!({
+            "id":c.id,"name":c.name,"kind":c.kind,"from":c.start,"until":c.end,
+            "editable":editable,"source":c.source,"baked":bake.map(|b|&b.kind),
+        }));
+    }
     Ok(p)
 }
 pub fn execute(input: Value) -> Result<Value, String> {

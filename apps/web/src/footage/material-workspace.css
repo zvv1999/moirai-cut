@@ -1,0 +1,228 @@
+.material-workspace {
+	--material-accent: #14775f;
+	--material-soft: color-mix(in srgb, var(--material-accent) 10%, var(--background));
+	width: min(100%, 1480px);
+	margin: 0 auto;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 18px;
+	padding: 22px 30px;
+	overflow: auto;
+	font-variant-numeric: tabular-nums;
+}
+.dark .material-workspace {
+	--material-accent: #6dd4b8;
+}
+.material-workspace :is(p, small) {
+	color: var(--muted-foreground);
+	font-size: 13px;
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+}
+.material-workspace :is(h2, strong) {
+	font-size: 15px;
+	font-weight: 600;
+}
+.material-workspace :is(button, select, input[type="checkbox"], label) {
+	cursor: pointer;
+}
+.material-workspace :is(button, select, input):disabled {
+	cursor: default;
+}
+.material-workspace input[type="checkbox"] {
+	width: 16px;
+	height: 16px;
+	accent-color: var(--material-accent);
+	flex: none;
+}
+.material-workspace
+	:is(
+		.material-bar,
+		.material-switch,
+		.material-running,
+		.material-tools,
+		.material-row,
+		.material-play,
+		.material-output strong
+	) {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+.material-bar {
+	justify-content: space-between;
+}
+.material-bar strong,
+.material-export .material-row strong {
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.material-bar small,
+.material-export .material-row small:last-child {
+	white-space: nowrap;
+	flex: none;
+}
+.material-switch {
+	flex-wrap: wrap;
+	padding: 4px;
+	border-radius: 9px;
+	background: var(--muted);
+}
+.material-switch button {
+	white-space: nowrap;
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	border-radius: 6px;
+	padding: 8px 16px;
+	font-weight: 500;
+	color: var(--muted-foreground);
+}
+.material-switch button[aria-pressed="true"] {
+	background: var(--background);
+	color: var(--foreground);
+	box-shadow: 0 1px 4px #0001;
+}
+.material-switch svg,
+.material-running svg {
+	width: 16px;
+	height: 16px;
+}
+.material-running,
+.material-link,
+.material-cuts .material-bar:first-child button,
+.material-output strong {
+	color: var(--material-accent);
+	font-weight: 500;
+}
+.material-tools select,
+.material-output select {
+	flex: 1;
+	min-width: 180px;
+	border: 1px solid var(--border);
+	border-radius: 7px;
+	height: 36px;
+	background: var(--background);
+	padding: 0 10px;
+}
+.material-tools input:not([type="file"]) {
+	width: 230px;
+	height: 36px;
+}
+.material-divider {
+	width: 1px;
+	height: 24px;
+	background: var(--border);
+	margin: 0 6px;
+}
+.material-grid {
+	display: grid;
+	grid-template-columns: minmax(315px, 1.15fr) minmax(445px, 1fr);
+	gap: 20px;
+	flex: 1;
+	min-height: 380px;
+}
+.material-preview,
+.material-cuts,
+.material-export {
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	min-height: 0;
+	min-width: 0;
+	overflow: hidden;
+}
+.material-preview video {
+	width: 100%;
+	min-height: 0;
+	flex: 1;
+	object-fit: contain;
+	background: #101214;
+}
+.material-preview .material-bar,
+.material-cuts .material-bar {
+	padding: 14px 18px;
+}
+.material-cuts > p {
+	padding: 0 18px 14px;
+}
+.material-cuts .material-bar:last-child {
+	border-top: 1px solid var(--border);
+}
+.material-rows {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	border-top: 1px solid var(--border);
+}
+.material-row {
+	padding: 0 18px;
+	border-bottom: 1px solid var(--border);
+	min-height: 58px;
+}
+.material-play {
+	flex: 1;
+	text-align: left;
+	align-self: stretch;
+}
+.material-play small:last-child,
+.material-export .material-row small:last-child {
+	margin-left: auto;
+}
+.material-link {
+	font-size: 13px;
+}
+.material-row:hover {
+	background: var(--muted);
+}
+.material-row[data-active="true"],
+.material-output {
+	background: var(--material-soft);
+}
+.material-blank {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	gap: 14px;
+	padding: 36px;
+	text-align: center;
+	min-height: 200px;
+	color: var(--muted-foreground);
+}
+.material-workspace > .material-blank {
+	border: 1px dashed var(--border);
+	border-radius: 14px;
+	background: color-mix(in srgb, var(--muted) 30%, transparent);
+}
+.material-blank h2 {
+	color: var(--foreground);
+	font-size: 17px;
+}
+.material-export {
+	overflow: visible;
+	min-height: auto;
+	flex-shrink: 0;
+	padding: 24px;
+	gap: 12px;
+}
+.material-workspace .material-export label.material-row {
+	flex-direction: row;
+	padding: 10px 14px;
+	border-radius: 8px;
+}
+.material-output {
+	display: grid;
+	gap: 8px;
+	padding: 18px;
+	border-radius: 9px;
+}
+.material-output code {
+	overflow-wrap: anywhere;
+	font-size: 12px;
+}

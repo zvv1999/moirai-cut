@@ -1,0 +1,26 @@
+.moirai-guide {height:100dvh; overflow:auto; background:var(--background);color:var(--foreground);padding:30px max(32px,calc(50vw - 530px)) 56px;--mg-ink:var(--foreground);--mg-line:var(--border);--mg-sub:var(--muted-foreground)}
+.moirai-guide header,.moirai-guide a,.moirai-guide h2,.mg-query,.mg-actions{display:flex;align-items:center;gap:9px}
+.moirai-guide header{justify-content:space-between;color:var(--mg-sub);font-size:14px}
+.moirai-guide h1{font-size:32px;letter-spacing:-.04em;font-weight:620;margin:38px 0 24px}
+.mg-columns{display:grid;grid-template-columns:250px minmax(0,1fr);gap:clamp(24px,5vw,72px)}
+.mg-columns nav{display:grid;gap:3px;margin-top:14px}
+.mg-columns button,.mg-query,.mg-actions select,.moirai-guide textarea,.mg-go{border:1px solid var(--mg-line);border-radius:9px;padding:10px 14px;font-size:14px}
+.mg-columns button,.mg-actions select{cursor:pointer}
+.mg-columns button:disabled{cursor:default;opacity:.5}
+.mg-columns nav button{text-align:left;border-color:transparent}
+.mg-columns nav button:hover,.mg-columns nav button[aria-pressed=true],.moirai-guide form{background:var(--muted)}
+.mg-columns nav button[aria-pressed=true]{font-weight:600}
+.mg-query input{min-width:0;width:100%;outline:none}
+.mg-query:focus-within{outline:2px solid var(--mg-ink)}
+.moirai-guide article{padding-top:4px}
+.moirai-guide h2{font-weight:600;font-size:21px}
+.moirai-guide p{color:var(--mg-sub);margin:8px 0;font-size:14px}
+.moirai-guide ol{margin:22px 0;list-style:decimal;padding-left:21px;line-height:1.7;font-size:15px}
+.moirai-guide li{padding-left:6px;margin-bottom:12px}
+.mg-go,.mg-actions button{width:fit-content;background:var(--mg-ink);color:var(--background);font-weight:550}
+.moirai-guide form{border-radius:15px;padding:21px 24px;margin:30px 0}
+.moirai-guide form h2{font-size:17px}
+.moirai-guide textarea{resize:vertical;width:100%;background:var(--background);margin:14px 0 10px}
+.mg-actions{gap:12px;flex-wrap:wrap}
+.mg-actions output{font-variant-numeric:tabular-nums;font-weight:600}
+.moirai-guide form p{font-size:13px;margin:13px 0 0}

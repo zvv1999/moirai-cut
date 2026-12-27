@@ -89,7 +89,13 @@ export class RendererManager {
 	 * Unlike `createSnapshot`, the time is a parameter and not the playhead: a
 	 * caller verifying an edit needs to look where the edit is.
 	 */
-	async renderFrame({ time }: { time: MediaTime }): Promise<
+	async renderFrame({
+		time,
+		onlyElementId,
+	}: {
+		time: MediaTime;
+		onlyElementId?: string;
+	}): Promise<
 		| {
 				success: true;
 				dataUrl: string;
@@ -112,8 +118,40 @@ export class RendererManager {
 			const renderTime = (time > lastFrame ? lastFrame : time) as MediaTime;
 
 			const { canvasSize, background, fps } = activeProject.settings;
+			// Isolate a visual layer on a private copy. Never toggle live visibility,
+			// change z order or enqueue a project render just to inspect one frame.
+			const tracks = this.editor.scenes.getActiveScene().tracks;
+			const frameTracks = onlyElementId
+				? {
+						main: { ...tracks.main, elements: [...tracks.main.elements] },
+						overlay: tracks.overlay.map(
+							<T extends (typeof tracks.overlay)[number]>(track: T): T => ({
+								...track,
+								elements: [...track.elements],
+							}),
+						),
+						audio: [],
+					}
+				: tracks;
+			if (onlyElementId) {
+				let found = false;
+				for (const track of [frameTracks.main, ...frameTracks.overlay]) {
+					for (let i = track.elements.length - 1; i >= 0; i--) {
+						const item = track.elements[i];
+						if (item.id !== onlyElementId) track.elements.splice(i, 1);
+						else if (
+							!track.hidden &&
+							!("hidden" in item && item.hidden) &&
+							item.startTime <= renderTime &&
+							renderTime < item.startTime + item.duration
+						)
+							found = true;
+					}
+				}
+				if (!found) return { success: false, error: "对象在当前帧不可见" };
+			}
 			const scene = buildScene({
-				tracks: this.editor.scenes.getActiveScene().tracks,
+				tracks: frameTracks,
 				mediaAssets: this.editor.media.getAssets(),
 				duration,
 				canvasSize,
@@ -144,7 +182,10 @@ export class RendererManager {
 		} catch (error) {
 			return {
 				success: false,
-				error: error instanceof Error ? error.message : "Unknown error",
+				error:
+					error instanceof Error
+						? error.message
+						: String(error ?? "当前帧渲染失败"),
 			};
 		}
 	}

@@ -288,6 +288,16 @@ class StorageService {
 			})) ?? [];
 
 		const project: TProject = {
+			...(Array.isArray(serializedProject.studio?.scenes)
+				? {
+						studio: {
+							scenes: serializedProject.studio.scenes.map(({ sceneId, anchors }) => ({
+								sceneId,
+								anchors,
+							})),
+						},
+					}
+				: {}),
 			metadata: {
 				id: serializedProject.metadata.id,
 				name: serializedProject.metadata.name,
@@ -391,6 +401,8 @@ class StorageService {
 		const previousMetadata = await mediaMetadataAdapter.get(mediaAsset.id);
 
 		const metadata: MediaAssetData = {
+			componentRevision: mediaAsset.componentRevision,
+			componentDesign: mediaAsset.componentDesign,
 			footage: mediaAsset.footage,
 			id: mediaAsset.id,
 			name: mediaAsset.name,
@@ -565,6 +577,8 @@ class StorageService {
 
 		return {
 			id: metadata.id,
+			componentRevision: metadata.componentRevision,
+			componentDesign: metadata.componentDesign,
 			footage: metadata.footage,
 			name: metadata.name,
 			type: metadata.type,

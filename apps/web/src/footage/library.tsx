@@ -1,4 +1,7 @@
 "use client";
+import { api } from "./library-api";
+import { evidenceOrigin, usesModelEndpoint } from "./evidence-origin";
+import { MaterialPanel, canSplit } from "./material-panel";
 import { ShotLineage } from "./lineage-view";
 import { ReanalysisDialog, AnalysisSuggestionPanel } from "./analysis-review";
 import { TagEvidenceView } from "./tag-evidence-view";
@@ -70,6 +73,9 @@ import { isTypableDOMElement } from "@/utils/browser";
 import type { LibraryState, Shot, FootageSource, Recipe } from "./types";
 import { STATUS_LABELS } from "./types";
 import "./library.css";
+import {ShotTools,ShotFilters,labels,Tray,reset,type Filters,type Picked} from "./shot-desk";
+import {CreativeDesk} from "./creative-desk";
+import "./desk.css";
 
 const TAG_CATEGORIES = ["抓注意力", "建立需求", "展示商品", "行动引导"];
 
@@ -103,30 +109,6 @@ function PushInControl({ value, onChange }: {
 	);
 }
 
-async function api<T>(
-	path: string,
-	method = "GET",
-	body?: unknown,
-): Promise<T> {
-	const response = await fetch(`/api/footage/${path}`, {
-		method,
-		headers: {
-			...libraryHeaders(),
-			"x-requested-with": "moirai-footage",
-			...(body ? { "content-type": "application/json" } : {}),
-		},
-		body: body ? JSON.stringify(body) : undefined,
-		cache: "no-store",
-	});
-	const value = await response.json();
-	if (!response.ok)
-		throw new Error(
-			value.error === "revision_conflict"
-				? "片段已被更新，请重新载入后再审核。"
-				: (value.error ?? "操作失败"),
-		);
-	return value as T;
-}
 const seconds = (ticks: number) => (ticks / 120000).toFixed(2);
 const errorText = (error: unknown) =>
 	error instanceof Error ? error.message : "操作失败";
@@ -215,6 +197,7 @@ export function FootageLibrary({
 		status: string;
 		role: string;
 		selected: string | null;
+		materialSource?: string; filters?:Filters; task?:string;usage?:string;asset?:string;
 	};
 }) {
 	useEffect(() => {
@@ -248,6 +231,21 @@ export function FootageLibrary({
 	const [data, setData] = useState<LibraryState | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [tab, setTab] = useState(initialView.tab);
+ const [filter,setFilter]=useState(initialView.filters??reset);
+ const [picked,queue]=useState<Picked[]>([]);
+ const [task,focusTask]=useState(initialView.task??"");
+ const [asset,focusAsset]=useState(initialView.asset??"");
+ const [usage,focusUsage]=useState(initialView.usage??"");
+ const changed=useRef(false);
+ const leave=()=>!changed.current||window.confirm("当前还有未保存的修改。放弃修改并离开？");
+ const pick=(item:Picked)=>{
+ if(picked.some(p=>p.id===item.id)){queue(picked.filter(p=>p.id!==item.id));return;}
+ if(picked.some(p=>p.group===item.group)){toast.error("已经选过同一组动作，请先移除原镜头");return;}
+ if(picked.length>=100){toast.error("一个工程最多可选 100 镜");return;}
+ queue([...picked,item]);
+ };
+	const [materialSource, setMaterialSource] = useState(initialView.materialSource ?? "");
+	const inUnderstanding = tab === "understanding";
 	const [query, setQuery] = useState(initialView.query);
 	const [status, setStatus] = useState(initialView.status);
 	const [role, setRole] = useState(initialView.role);
@@ -281,13 +279,19 @@ export function FootageLibrary({
 	const shotInput = useRef<HTMLInputElement>(null);
 	const requestSequence = useRef(0);
 	const requestInFlight = useRef(false);
+ const deskMode=tab==="shots";
+ const clear=()=>{setStatus("");setRole("");setQuery("");setFilter(reset);};
+ const locate=(id:string,original="")=>{clear();setSelected(id||null);setFilter({...reset,source:original});setTab("shots");};
+ const projects=(key:string,shotId="")=>{focusTask(key);focusUsage(shotId);setTab("projects");};
+ const assets=(key:string)=>{focusUsage("");focusAsset(key);setTab("assets");};
+ const adjust=(patch:Partial<Filters>)=>{if(leave())setFilter({...filter,...patch});};
 	const refresh = useCallback(async () => {
-		if (requestInFlight.current) return;
+
 		requestInFlight.current = true;
 		const sequence = ++requestSequence.current;
 		try {
 			const value = await api<LibraryState>(
-				`state?${new URLSearchParams({ q: query, status, ...(role.startsWith("category:") ? { category: role.slice(9) } : { tag: role.slice(4) }) })}`,
+				`state?${new URLSearchParams(!deskMode?{}:{desk:"true",sku:filter.sku,source:filter.source,tier:filter.tier,distinct:String(filter.distinct),speech:filter.speech,featured:String(filter.featured),more:filter.more,...(filter.min&&{min:filter.min}),...(filter.max&&{max:filter.max}),q:query,status, ...(role.startsWith("category:") ? { category: role.slice(9) } : { tag: role.slice(4) }) })}`,
 			);
 			if (sequence !== requestSequence.current) return;
 			if (!acceptLibrary(value.libraryId)) return;
@@ -296,27 +300,28 @@ export function FootageLibrary({
 		} catch (e) {
 			if (sequence === requestSequence.current) setError(errorText(e));
 		} finally {
-			requestInFlight.current = false;
+			if(sequence===requestSequence.current)requestInFlight.current = false;
 		}
-	}, [query, status, role]);
+	}, [query, status, role,filter,deskMode]);
 	const latestRefresh = useRef(refresh);
 	useEffect(() => {
 		latestRefresh.current = refresh;
 	}, [refresh]);
 	useEffect(() => {
-		void refresh();
-		const sequenceRef = requestSequence;
-		const timer = setInterval(() => void refresh(), 1000);
+		const kick=setTimeout(()=>void refresh(),180);
+        const sequenceRef = requestSequence;
+		const timer = setInterval(() => {if(!document.hidden&&!requestInFlight.current)void refresh();},3500);
 		return () => {
-			clearInterval(timer);
+			clearTimeout(kick);clearInterval(timer);
 			sequenceRef.current++;
 		};
 	}, [refresh]);
 	useEffect(() => {
+		if (inUnderstanding) return;
 		api<{ models: string[] }>("models")
 			.then((v) => setModelOptions(v.models))
 			.catch(() => {});
-	}, []);
+	}, [inUnderstanding]);
 	useEffect(() => {
 		const url = new URL(window.location.href);
 		for (const [key, value] of Object.entries({
@@ -325,12 +330,16 @@ export function FootageLibrary({
 			status,
 			role,
 			shot: tab === "shots" ? selected : null,
+			source:tab==="understanding"?materialSource:null,
+            original:filter.source,sku:filter.sku,tier:filter.tier,distinct:filter.distinct?"1":"",speech:filter.speech,more:filter.more,min:filter.min,max:filter.max,featured:filter.featured?"1":"",
+            task:tab==="projects"?task:null,usage:tab==="projects"?usage:null,asset:tab==="assets"?asset:null,
 		})) {
 			if (value) url.searchParams.set(key, value);
 			else url.searchParams.delete(key);
 		}
-		window.history.replaceState(window.history.state, "", url);
-	}, [tab, query, status, role, selected]);
+		if(tab!=="understanding"){url.searchParams.delete("view");url.searchParams.delete("catalog");url.searchParams.delete("archive");}
+        window.history.replaceState(window.history.state, "", url);
+	}, [tab,query,status,role,selected,materialSource,filter,task,usage,asset]);
 	const run = async (task: () => Promise<unknown>) => {
 		setBusy(true);
 		try {
@@ -406,6 +415,7 @@ export function FootageLibrary({
 		<div
 			className="footage-app footage-page"
 			onDragEnter={(e) => {
+				if (inUnderstanding) return;
 				if (e.dataTransfer.types.includes("Files")) {
 					e.preventDefault();
 					dragDepth.current++;
@@ -416,6 +426,7 @@ export function FootageLibrary({
 				if (e.dataTransfer.types.includes("Files")) e.preventDefault();
 			}}
 			onDragLeave={(e) => {
+				if (inUnderstanding) return;
 				e.preventDefault();
 				dragDepth.current--;
 				if (dragDepth.current <= 0) {
@@ -425,6 +436,7 @@ export function FootageLibrary({
 			}}
 			onDrop={(e) => {
 				e.preventDefault();
+				if (inUnderstanding) return;
 				dragDepth.current = 0;
 				setDragging(false);
 				void upload(e.dataTransfer.files, tab === "shots");
@@ -442,7 +454,7 @@ export function FootageLibrary({
 						<ArrowLeft size={18} />
 					</Link>
 					<h1>产品素材库</h1>
-					<span className="footage-subtle">Moirai Cut</span>
+					<Link href="/guide" className="footage-subtle">Moirai 制作指南</Link>
 					<RecognitionSettings
 						data={data}
 						disabled={busy || !data}
@@ -521,6 +533,14 @@ export function FootageLibrary({
 						<DialogHeader>
 							<DialogTitle>分析设置</DialogTitle>
 						</DialogHeader>
+						<p className="text-xs text-muted-foreground">
+							这里配置独立分析。Agent 读取画面和回写分镜时使用当前会话。
+						</p>
+						{data?.runtime.endpointError && (
+							<div className="footage-error" role="alert">
+								独立分析暂不可用，{data.runtime.endpointError}
+							</div>
+						)}
 						<div className="footage-analysis-fields">
 							<label>
 								分析模型
@@ -569,7 +589,7 @@ export function FootageLibrary({
 						</div>
 					</DialogContent>
 				</Dialog>
-				<div className="footage-import-actions">
+				{!inUnderstanding && <div className="footage-import-actions">
 					{(data?.runtime.syncToNas || folderMode) && (
 						<Button
 							variant="outline"
@@ -619,7 +639,7 @@ export function FootageLibrary({
 					>
 						{busy ? <Loader2 className="animate-spin" /> : <Upload />}导入原片
 					</Button>
-				</div>
+				</div>}
 				<input
 					ref={fileInput}
 					type="file"
@@ -650,7 +670,7 @@ export function FootageLibrary({
 						{error}
 					</div>
 				)}
-				{data?.runtime.endpointError && (
+				{tab === "shots" && usesModelEndpoint(shot?.inputMode) && data?.runtime.endpointError && (
 					<div className="footage-error" role="alert">
 						{data.runtime.endpointError}
 					</div>
@@ -678,6 +698,7 @@ export function FootageLibrary({
 						{[
 							["sources", "原片", data?.counts.sources],
 							["shots", "分镜", data?.shots.length],
+                            ...(!teamMode?[["assets","创作资产",null],["projects","工程与反馈",null]]:[]),
 							[
 								"jobs",
 								"任务",
@@ -689,29 +710,42 @@ export function FootageLibrary({
 							<button
 								key={id}
 								type="button"
-								aria-current={tab === id ? "page" : undefined}
-								onClick={() => setTab(String(id))}
+								aria-current={tab===id||(inUnderstanding&&id==="sources")?"page":undefined}
+								onClick={()=>{if(tab===id){if(inUnderstanding)setTab("sources");return;}if(leave()){if(id==="projects"){projects("");}else if(id==="assets"){assets("");}else setTab(String(id));}}}
 							>
 								{label}
-								<span>{count ?? 0}</span>
+								{count!=null&&<span>{count}</span>}
 							</button>
 						))}
 					</nav>
-					{tab === "shots" && (
+{data&&!teamMode&&<Tray items={picked} update={queue} data={data} sku={filter.sku} disabled={busy}/>}
+					<div className="footage-summary">
+						<span>
+							待确认打标 <b>{data?.counts.pendingConfirm ?? 0}</b>
+						</span>
+						<span>
+							处理中 <b>{data?.counts.processing ?? 0}</b>
+						</span>
+						<span className="footage-online">
+							已入库 <b>{data?.counts.published ?? 0}</b>
+						</span>
+					</div>
+				</div>
+					{tab==="shots"&&data&&<ShotFilters data={data} filter={filter} change={adjust} query={query} hasOther={!!(status||role)} clear={()=>{if(leave())clear();}}>
 						<div className="footage-filters">
 							<div className="footage-search">
 								<Search size={16} />
 								<Input
 									aria-label="搜索分镜"
 									value={query}
-									onChange={(e) => setQuery(e.target.value)}
+									onChange={(e) => {if(leave()){setQuery(e.target.value);if(!e.target.value.trim())setFilter({...filter,tier:""});}}}
 									placeholder="产品、动作、场景"
 								/>
 							</div>
 							<select
 								aria-label="片段状态"
 								value={status}
-								onChange={(e) => setStatus(e.target.value)}
+								onChange={(e) => {if(leave())setStatus(e.target.value)}}
 							>
 								<option value="">全部状态</option>
 								{[
@@ -732,7 +766,7 @@ export function FootageLibrary({
 							<select
 								aria-label="标签筛选"
 								value={role}
-								onChange={(e) => setRole(e.target.value)}
+								onChange={(e) => {if(leave())setRole(e.target.value)}}
 							>
 								<option value="">全部标签</option>
 								{TAG_CATEGORIES.map((label, index) => (
@@ -747,20 +781,16 @@ export function FootageLibrary({
 								))}
 							</select>
 						</div>
-					)}
-					<div className="footage-summary">
-						<span>
-							待确认打标 <b>{data?.counts.pendingConfirm ?? 0}</b>
-						</span>
-						<span>
-							处理中 <b>{data?.counts.processing ?? 0}</b>
-						</span>
-						<span className="footage-online">
-							已入库 <b>{data?.counts.published ?? 0}</b>
-						</span>
-					</div>
-				</div>
+ </ShotFilters>}
+
 			</div>
+            {data&&!teamMode&&(tab==="assets"||tab==="projects")&&<CreativeDesk dirtyRef={changed} key={tab+data.libraryId} data={data} tab={tab} task={task} asset={asset} usage={usage} sku={filter.sku==="unmatched"?"":filter.sku} onProjects={projects} onAsset={assets} reference={data.sources.find(s=>s.id===materialSource)} onShot={id=>{if(id===usage){setSelected(id);setTab("shots");}else locate(id);}}/>}
+            {inUnderstanding&&data&&(teamMode?<div className="footage-notice">请切换到本机素材库使用原片工具。</div>:<>
+            <div className="mdx-line mdx-path"><button type="button" onClick={()=>setTab("sources")}>← 全部原片</button>
+            <span>{data.sources.find(s=>s.id===materialSource)?.name||"原片工具"}</span>
+            <button type="button" onClick={()=>locate("",materialSource)}>查看该片分镜 →</button>
+            {materialSource&&<button type="button" onClick={()=>assets("new")}>提取该片的镜位模板</button>}</div>
+            <MaterialPanel key={data.libraryId} data={data} sourceId={materialSource} onSource={setMaterialSource} onRefresh={refresh} onReview={id=>locate(id)}/></>)}
 			{tab === "shots" && (
 				<>
 					<div className="footage-workspace">
@@ -770,7 +800,7 @@ export function FootageLibrary({
 									type="button"
 									key={item.id}
 									className={`footage-shot-row ${shot?.id === item.id ? "is-selected" : ""}`}
-									onClick={() => setSelected(item.id)}
+									onClick={()=>{if(leave())setSelected(item.id)}}
 								>
 									<div className="footage-thumbnail">
 										{data.sources.find((s) => s.id === item.sourceId)
@@ -792,7 +822,8 @@ export function FootageLibrary({
 											{seconds(item.startTicks)}–{seconds(item.endTicks)} s
 										</span>
 										<Status value={item.status} />
-										<small>{item.tags.join(" · ")}</small>
+										{query.trim()&&item.index&&<small className="mdx-reason" title={item.index.semanticReason}>{labels[item.index.tier]} · {item.index.semanticReason}</small>}
+                                        <small>{item.tags.join(" · ")||item.details?.action}</small>
 									</div>
 								</button>
 							))}
@@ -811,7 +842,9 @@ export function FootageLibrary({
 							{shot && data ? (
 								<ShotEditor
 									key={shot.id}
-									shot={shot}
+                                    shot={shot} data={data} changed={changed} usage={()=>projects("",shot.id)} picked={picked} toggle={pick} reason={query.trim()?shot.index?.semanticReason:undefined}
+                                    openSource={()=>{setMaterialSource(shot.sourceId);setTab("understanding");}}
+                                    afterAction={async id=>{setSelected(id);await refresh();}}
 									tagGroups={data.tagSettings?.groups ?? [[], [], [], []]}
 									holidays={data.tagSettings?.holidays ?? []}
 									folderMode={folderMode}
@@ -855,6 +888,11 @@ export function FootageLibrary({
 										<div className="footage-source-name">
 											<Film size={18} />
 											<span>{source.name}</span>
+                                            {source.linkedOriginal && (
+                                                <span className="footage-subtle">
+                                                    {source.originalOnline ? "原路径引用" : "原片离线"} · {source.sampledPreview ? "本地关键帧预览" : "本地预览"}
+                                                </span>
+                                            )}
 										</div>
 										{source.error && (
 											<p className="footage-row-error">{source.error}</p>
@@ -869,7 +907,7 @@ export function FootageLibrary({
 									<td>
 										<Status value={source.status} />
 										<p className="text-xs">
-											{syncLabel(source.nasSync, folderMode, teamMode)}
+											{source.linkedOriginal && source.nasSync === "local_only" ? "原片留在原盘" : syncLabel(source.nasSync, folderMode, teamMode)}
 										</p>
 										{source.nasRelativePath && (
 											<div
@@ -907,7 +945,14 @@ export function FootageLibrary({
 											<Plus />
 											手工分镜
 										</Button>
-										<SourceDeleteButton source={source} disabled={busy} onRefresh={refresh} />
+										{!teamMode && canSplit(source) && (
+											<Button variant="outline" size="sm" disabled={busy}
+												onClick={() => { setMaterialSource(source.id); setTab("understanding"); }}>
+												拆镜与理解
+											</Button>
+										)}
+										<Button variant="outline" size="sm" onClick={()=>locate("",source.id)}>查看分镜</Button>
+                                        <SourceDeleteButton source={source} disabled={busy} onRefresh={refresh} />
 									</td>
 								</tr>
 							))}
@@ -1025,6 +1070,7 @@ export function FootageLibrary({
 }
 
 function ShotEditor({
+    data,changed,usage,afterAction,toggle,picked,reason,openSource,
 	shot,
 	tagGroups,
 	holidays,
@@ -1034,7 +1080,8 @@ function ShotEditor({
 	onRefresh,
 }: {
 	shot: Shot;
-	tagGroups: string[][];
+    data:LibraryState;changed:{current:boolean};usage:()=>void;afterAction:(id:string)=>Promise<void>;toggle:(item:Picked)=>void;picked:Picked[];reason?:string;openSource:()=>void;
+    tagGroups: string[][];
 	holidays: string[];
 	folderMode: boolean;
 	teamMode: boolean;
@@ -1049,6 +1096,7 @@ function ShotEditor({
 		tagDraft ??
 		tagInputValue(draft.tags.filter((tag) => !configuredTags.includes(tag)));
 	const [dirty, setDirty] = useState(false);
+    useEffect(()=>{changed.current=dirty;const handler=(e:BeforeUnloadEvent)=>{if(dirty)e.preventDefault()};window.addEventListener("beforeunload",handler);return ()=>{changed.current=false;window.removeEventListener("beforeunload",handler)}},[dirty,changed]);
 	const [deleteOpen, setDeleteOpen] = useState(false);
 	const confirmDelete = useRef<HTMLButtonElement>(null);
 	const [busy, setBusy] = useState(false);
@@ -1149,6 +1197,7 @@ function ShotEditor({
 			confirm ? "POST" : "PATCH",
 			{
 				baseRevision: draft.revision,
+                actionRange:draft.actionRange,skuReview:draft.skuReview,
 				name: draft.name,
 				startTicks: draft.startTicks,
 				endTicks: draft.endTicks,
@@ -1231,11 +1280,14 @@ function ShotEditor({
 					</div>
 					<span className="footage-subtle">
 						{source.name} · {source.product || "未指定产品"}
+                        {source.linkedOriginal && (source.originalOnline ? " · 原路径引用" : " · 原片离线，请接回原盘")}
+                        {source.sampledPreview && " · 关键帧预览，精剪使用原片"}
 					</span>
 				</div>
 				<Status value={shot.status} />
 			</div>
-			{(error || shot.error) && (
+			{!teamMode&&<ShotTools draft={draft} locked={locked||stale} dirty={dirty} shots={data.shots} products={data.products??[]} onSku={skuReview=>change({skuReview})} settings={<RecognitionSettings data={data} onRefresh={onRefresh} disabled={locked}/>} onRange={change} duration={source.durationTicks} onDone={afterAction} usage={usage} toggle={toggle} picked={picked} playhead={Math.round(previewTime*120000)} openSource={openSource} reason={reason}/>}
+            {(error || shot.error) && (
 				<div className="footage-error" role="alert">
 					{error || shot.error}
 				</div>
@@ -1330,12 +1382,7 @@ function ShotEditor({
 									>
 										<p>{shot.evidence || "暂无画面证据"}</p>
 										<p className="mt-2 text-muted-foreground">
-											{shot.modelId} ·{" "}
-											{shot.inputMode === "video"
-												? "视频分析"
-												: shot.inputMode === "frames"
-													? "采样帧分析"
-													: "人工标注"}
+											{evidenceOrigin(shot.inputMode, shot.modelId)}
 										</p>
 									</TooltipContent>
 								</TooltipPrimitive.Portal>

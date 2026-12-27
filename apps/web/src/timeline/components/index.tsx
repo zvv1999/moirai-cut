@@ -172,10 +172,11 @@ export function Timeline() {
 		tracksScrollRef,
 		rulerScrollRef,
 	});
-	const { isResizing, resizeView, handleResizeStart } = useTimelineResize({
-		zoomLevel,
-		onSnapPointChange: handleSnapPointChange,
-	});
+	const { isResizing, resizeView, handleResizeStart, linkedResizeDialog } =
+		useTimelineResize({
+			zoomLevel,
+			onSnapPointChange: handleSnapPointChange,
+		});
 
 	const expandedElementIds = useTimelineStore((s) => s.expandedElementIds);
 
@@ -525,6 +526,7 @@ export function Timeline() {
 			{...dragProps}
 			aria-label="时间线"
 		>
+			{linkedResizeDialog}
 			<TimelineToolbar
 				zoomLevel={zoomLevel}
 				minZoom={minZoomLevel}

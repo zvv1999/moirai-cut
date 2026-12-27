@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useEditor } from "@/editor/use-editor";
 import { formatTimecode } from "opencut-wasm";
 import { invokeAction } from "@/actions";
+import { useKeyboardShortcutsHelp } from "@/actions/use-keyboard-shortcuts-help";
 import { EditableTimecode } from "@/components/editable-timecode";
 import { Button } from "@/components/ui/button";
 import { FullScreenIcon } from "@hugeicons/core-free-icons";
@@ -125,6 +126,8 @@ function ZoomSelect() {
 
 function PlayPauseButton() {
 	const editor = useEditor();
+	const { shortcuts } = useKeyboardShortcutsHelp();
+	const playKeys = shortcuts.find((item) => item.action === "toggle-play")?.keys;
 	const isPlaying = useEditor((e) => e.playback.getIsPlaying());
 	const loopEnabled = useEditor((e) => e.playback.getLoopEnabled());
 	const playbackRate = useEditor((e) => e.playback.getPlaybackRate());
@@ -134,6 +137,7 @@ function PlayPauseButton() {
 	return (
 		<PlaybackTransportControls
 			isPlaying={isPlaying}
+			playKeys={playKeys ?? []}
 			loopEnabled={loopEnabled}
 			playbackRate={playbackRate}
 			previewQuality={previewQuality}

@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { basename, extname, join } from "node:path";
 import { promisify } from "node:util";
 import { randomUUID } from "node:crypto";
-import { omitArchivedOriginalStub } from "./media-index.mjs";
 
 /**
  * Import a media file into a project, from Node.
@@ -114,17 +113,15 @@ export async function probeMedia({ filePath }) {
   }
   const isSideways = Math.abs(rotation) % 180 === 90;
 
-  // A still image also reports a video stream. Three tells, because none alone
-  // is reliable: an image codec; a single frame; or a sub-half-second "duration"
-  // (ffprobe reports one frame at 25fps as 0.04s for plain JPEGs, which slipped
-  // past a duration===0 check and classified photos as video).
+  // Duration alone is ambiguous. A 12-frame cut is video, even under 0.5 s.
+  // Image formats may report a synthetic single-frame duration or none.
   const IMAGE_CODECS = new Set(["mjpeg", "png", "webp", "bmp", "tiff", "gif"]);
   const isStill =
     Boolean(video) &&
     (IMAGE_CODECS.has(video.codec_name) ||
       video.nb_frames === "1" ||
       !Number.isFinite(duration) ||
-      duration < 0.5);
+      (duration < 0.5 && !(Number(video.nb_frames) > 1)));
   const type = isStill ? "image" : video ? "video" : audio ? "audio" : null;
   if (!type) {
     throw new MediaImportError(`${filePath} has no video or audio stream`, "unsupported_media");
@@ -278,16 +275,8 @@ export async function importMedia({ projectId, filePath, name, base = process.en
     );
   }
 
-  // Metadata second, exactly like the editor's own saveMediaAsset: the index is
-  // what enumerates assets, so writing it last means an interrupted import
-  // leaves an unreferenced file rather than an entry pointing at nothing.
-  const indexResponse = await fetch(`${base}/api/media/${encodeURIComponent(projectId)}`);
-  const fetchedIndex = indexResponse.ok ? ((await indexResponse.json()).assets ?? {}) : {};
-  const index = original
-    ? omitArchivedOriginalStub({ index: fetchedIndex, assetId })
-    : fetchedIndex;
-  index[assetId] = {
-    ...(index[assetId] ?? {}),
+  // Merge one asset under the server's index lock. A collection PUT is clear-only.
+  const entry = {
     id: assetId,
     name: fileName,
     type: probed.type,
@@ -314,14 +303,19 @@ export async function importMedia({ projectId, filePath, name, base = process.en
     height: probed.height,
     durationSeconds: probed.durationSeconds,
   });
-  if (thumbnailUrl) index[assetId].thumbnailUrl = thumbnailUrl;
-  const writeResponse = await fetch(`${base}/api/media/${encodeURIComponent(projectId)}`, {
-    method: "PUT",
+  if (thumbnailUrl) entry.thumbnailUrl = thumbnailUrl;
+  const path = `${base}/api/media/${encodeURIComponent(projectId)}/${encodeURIComponent(assetId)}`;
+  const writeResponse = await fetch(path, {
+    method: "PATCH",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(index),
+    body: JSON.stringify({action:"merge",value:entry}),
   });
   if (!writeResponse.ok) {
     throw new MediaImportError(`Writing the media index failed: ${writeResponse.statusText}`);
+  }
+  if (original) {
+    const archived = await fetch(path + "-original", {method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({action:"remove"})});
+    if (!archived.ok) throw new MediaImportError("Could not hide the archived original");
   }
 
   // Report the SERVED asset — its dims are what timeline math sees. The

@@ -1,10 +1,12 @@
 mod audio;
 mod review;
+mod studio;
 mod timeline;
 use serde_json::Value;
 
 pub fn execute(input: Value) -> Result<Value, String> {
     match input["command"].as_str() {
+        Some("studio_edit") => studio::edit(input),
         Some("inspect") => timeline::inspect(&input),
         Some("uses") => Ok(timeline::uses(&input["document"])),
         Some("rhythm") => audio::rhythm(&input),

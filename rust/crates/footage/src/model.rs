@@ -872,7 +872,7 @@ fn parse_proposal(text: &str) -> Result<Proposal> {
     serde_json::from_value(value)
         .map_err(|e| anyhow::anyhow!("模型输出未通过结构校验：{e}；未生成可发布素材"))
 }
-fn snap(frames: &[i64], time: i64) -> i64 {
+pub(crate) fn snap(frames: &[i64], time: i64) -> i64 {
     frames
         .iter()
         .min_by_key(|&&p| p.abs_diff(time))

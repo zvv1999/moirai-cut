@@ -7,6 +7,7 @@ describe("PlaybackTransportControls", () => {
 		const html = renderToStaticMarkup(
 			<PlaybackTransportControls
 				isPlaying={false}
+				playKeys={["Space", "K"]}
 				loopEnabled
 				playbackRate={1}
 				previewQuality="balanced"
@@ -23,7 +24,7 @@ describe("PlaybackTransportControls", () => {
 
 		expect(html).toContain('aria-label="回到时间线开头（Home）"');
 		expect(html).toContain('aria-label="上一帧（←）"');
-		expect(html).toContain('aria-label="播放（空格）"');
+		expect(html).toContain('aria-label="播放（空格 / K）"');
 		expect(html).toContain('aria-label="下一帧（→）"');
 		expect(html).toContain('aria-label="前往时间线结尾（End）"');
 		expect(html).toContain('aria-label="循环播放"');
@@ -34,10 +35,14 @@ describe("PlaybackTransportControls", () => {
 		expect(html).toContain(">流畅<");
 	});
 
-	test("names the primary action Pause in Chinese while playback is active", () => {
+	test.each([
+		{ keys: ["Shift+P"], label: "暂停（Shift+P）" },
+		{ keys: [], label: "暂停" },
+	])("shows $label in the button name and tooltip", ({ keys, label }) => {
 		const html = renderToStaticMarkup(
 			<PlaybackTransportControls
 				isPlaying
+				playKeys={keys}
 				loopEnabled={false}
 				playbackRate={2}
 				previewQuality="full"
@@ -52,7 +57,8 @@ describe("PlaybackTransportControls", () => {
 			/>,
 		);
 
-		expect(html).toContain('aria-label="暂停（空格）"');
+		expect(html).toContain(`aria-label="${label}"`);
+		expect(html).toContain(`title="${label}"`);
 		expect(html).toContain(">2×<");
 		expect(html).toContain(">完整<");
 	});

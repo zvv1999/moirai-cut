@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta
+		http-equiv="Content-Security-Policy"
+		content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+	/>
+	<title>Moirai · 内置能力</title>
+	<style>
+		:root {
+			font:
+				15px/1.55 system-ui,
+				-apple-system,
+				"PingFang SC",
+				sans-serif;
+			color: #20362f;
+			background: #f5f5f0;
+			--line: #d4ddd4;
+			--green: #105440;
+			--muted: #50675c;
+		}
+		* {
+			box-sizing: border-box;
+		}
+		body {
+			max-width: 1540px;
+			padding: 30px clamp(16px, 4vw, 60px);
+			margin: auto;
+		}
+		header {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 6px 22px;
+			align-items: center;
+			color: var(--muted);
+			font-size: 13px;
+			letter-spacing: 0.04em;
+		}
+		header b {
+			letter-spacing: 0.15em;
+			color: var(--green);
+		}
+		h1 {
+			font:
+				600 clamp(30px, 4vw, 46px)/1.2 "Songti SC",
+				serif;
+			margin: 22px 0 10px;
+		}
+		p {
+			margin: 6px 0 18px;
+			color: var(--muted);
+		}
+		button,
+		input,
+		select {
+			padding: 10px 14px;
+			background: white;
+			border: 1px solid var(--line);
+			border-radius: 7px;
+			font: inherit;
+			color: inherit;
+			max-width: 100%;
+		}
+		button,
+		select {
+			cursor: pointer;
+		}
+		button:hover,
+		button:focus-visible {
+			border-color: var(--green);
+		}
+		input {
+			flex: 1;
+			min-width: min(275px, 100%);
+		}
+		nav {
+			display: flex;
+			gap: 8px;
+			flex-wrap: wrap;
+		}
+		button[aria-pressed="true"] {
+			background: var(--green);
+			color: #fff;
+		}
+		main {
+			display: grid;
+			grid-template-columns: minmax(260px, 32%) 1fr;
+			gap: 18px;
+			margin-top: 22px;
+			align-items: start;
+		}
+		aside,
+		article {
+			min-width: 0;
+			max-height: 70vh;
+			overflow: auto;
+			border-radius: 10px;
+			background: white;
+			border: 1px solid var(--line);
+			scrollbar-gutter: stable;
+		}
+		aside {
+			padding: 8px;
+		}
+		aside button {
+			width: 100%;
+			padding: 10px 13px;
+			text-align: left;
+			overflow-wrap: anywhere;
+			display: block;
+			border: 1px solid transparent;
+		}
+		aside strong {
+			display: block;
+			font-size: 16px;
+		}
+		small {
+			font-size: 12px;
+			opacity: 0.84;
+		}
+		article {
+			padding: clamp(16px, 2vw, 32px);
+			overflow-wrap: anywhere;
+		}
+		h2 {
+			font-size: 24px;
+			line-height: 1.25;
+			margin: 9px 0 7px;
+		}
+		pre,
+		code {
+			font:
+				14px/1.7 ui-monospace,
+				Menlo,
+				monospace;
+			white-space: pre-wrap;
+			overflow-wrap: anywhere;
+		}
+		code {
+			display: block;
+			background: #edf5ef;
+			color: #0d513b;
+			padding: 10px 14px;
+			border-radius: 6px;
+		}
+		pre {
+			color: #314a40;
+		}
+		#hint {
+			font-size: 13px;
+		}
+		#count {
+			font-size: 13px;
+			padding: 7px 12px;
+			color: var(--muted);
+		}
+		@media (max-width: 760px) {
+			main {
+				grid-template-columns: 1fr;
+				gap: 10px;
+			}
+			aside {
+				max-height: 30vh;
+			}
+			article {
+				max-height: none;
+			}
+			nav button {
+				padding: 7px 9px;
+			}
+			input {
+				order: 4;
+				flex-basis: 100%;
+			}
+			body {
+				padding-top: 18px;
+			}
+		}
+	</style>
+	<header>
+		<b>MOIRAI CUT</b><span>素材库　/　内置能力</span><span id="release"></span>
+	</header>
+	<h1>剪辑能力与制作资料</h1>
+	<p>
+		按制作任务找到组件和模板。下面的命令在 Moirai
+		目录中执行，只读随包资料。涉及模型、外部平台或本地软件的操作仍需相应服务与授权。
+	</p>
+	<nav>
+		<button data-k="module">组件 90</button
+		><button data-k="guide">指南与示例 69</button
+		><button data-k="kit">提示模板 8</button
+		><select aria-label="能力分类">
+			<option value="">全部分类</option></select
+		><input
+			type="search"
+			aria-label="查找组件或资料"
+			placeholder="查找字幕、字体、Studio、broll…"
+		/>
+	</nav>
+	<main>
+		<aside>
+			<div id="count" aria-live="polite"></div>
+			<div id="list"></div>
+		</aside>
+		<article>
+			<small id="origin"></small>
+			<h2></h2>
+			<p id="hint"></p>
+			<code></code>
+			<pre></pre>
+		</article>
+	</main>
+	<script type="application/json" id="data">
+		@@DATA@@
+	</script>
+	<script>
+		const $ = (v) => document.querySelector(v),
+			d = JSON.parse($("#data").textContent),
+			menu = Array.from(document.querySelectorAll("nav button"));
+		$("#release").textContent =
+			"Hypit " + d.version + " · " + d.commit.slice(0, 12);
+		for (const name of d.groups) $("select").add(new Option(name, name));
+		const labels = new Map(d.rows.map((r) => [r.id, r]));
+		let kind = "module";
+		function choose(b, r, m) {
+			for (const e of document.querySelectorAll(
+				"aside button[aria-pressed=true]",
+			))
+				e.setAttribute("aria-pressed", false);
+			b.setAttribute("aria-pressed", true);
+			$("#origin").textContent = m
+				? m.group + "　/　" + m.type + "　/　v" + m.version
+				: r.kind === "kit"
+					? "可复用提示模板"
+					: "制作参考";
+			$("h2").textContent = m ? m.label : r.id;
+			$("#hint").textContent = m
+				? "@hypit/" + m.id + " · 运行环境与用法见下方原始说明。"
+				: "可在 Work 通过 moirai_resources 读取固定版本。";
+			$("code").textContent =
+				"./moirai moirai_resources '" + JSON.stringify({ id: r.id }) + "'";
+			$("pre").textContent = r.body;
+			$("article").scrollTop = 0;
+		}
+		function draw() {
+			const term = $("input").value.trim().toLowerCase(),
+				group = $("select").value;
+			menu.forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === kind));
+			$("select").hidden = kind !== "module";
+			$("#list").replaceChildren();
+			let n = 0;
+			for (const r of d.resources.filter((x) => x.kind === kind)) {
+				const m = labels.get(r.id);
+				if (m && group && group !== m.group) continue;
+				if (
+					![r.id, m?.label, m?.group, r.title, r.body]
+						.join(" ")
+						.toLowerCase()
+						.includes(term)
+				)
+					continue;
+				const b = document.createElement("button"),
+					t = document.createElement("strong"),
+					h = document.createElement("small");
+				t.textContent = m ? m.label : r.id.split("/").at(-1);
+				h.textContent = m ? r.id + "  ·  " + m.group : r.id;
+				b.append(t, h);
+				b.onclick = () => choose(b, r, m);
+				$("#list").append(b);
+				if (++n === 1) choose(b, r, m);
+			}
+			$("article").hidden = n === 0;
+			$("#count").textContent = n
+				? "共 " + n + " 项"
+				: "没有匹配项，请换个词或清空分类";
+			$("aside").scrollTop = 0;
+		}
+		for (const b of menu)
+			b.onclick = () => {
+				kind = b.dataset.k;
+				$("select").value = "";
+				$("input").value = "";
+				draw();
+			};
+		$("select").onchange = draw;
+		$("input").oninput = draw;
+		draw();
+	</script>
+</html>

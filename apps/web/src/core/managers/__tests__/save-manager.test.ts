@@ -31,6 +31,29 @@ function makeEditor({
 }
 
 describe("SaveManager status model", () => {
+	test("preview and discard leave the saved revision clean until commit", () => {
+		let notify: (reason?: "preview") => void = () => {};
+		const manager = new SaveManager({
+			editor: {
+				...makeEditor({ saveCurrentProject: async () => {} }),
+				timeline: {
+					subscribe(listener) {
+						notify = listener;
+						return () => {};
+					},
+				},
+			},
+		});
+		manager.start();
+		notify("preview");
+		notify("preview");
+		expect(manager.getIsDirty()).toBe(false);
+		notify();
+		notify("preview");
+		expect(manager.getIsDirty()).toBe(true);
+		manager.stop();
+	});
+
 	test("publishes dirty, saving, and saved without blocking interaction", async () => {
 		const save = deferred();
 		const states: string[] = [];

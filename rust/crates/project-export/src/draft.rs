@@ -91,8 +91,16 @@ pub fn document(p: &Plan) -> (Value, Value) {
                     } else {
                         c.font_size * 1080.0 / p.height as f64 / 8.0
                     };
+                    let mut style = json!({"fill":{"alpha":1,"content":{"render_type":"solid","solid":{"alpha":1,"color":rgb}}},"range":[0,c.text.chars().count()],"size":size,"bold":false,"italic":false,"underline":false});
+                    if c.high_contrast && p.target == "jianying" {
+                        style["bold"] = json!(true);
+                        style["strokes"] = json!([{
+                            "content":{"render_type":"solid","solid":{"alpha":0.95,"color":[0.06,0.07,0.08]}},
+                            "width":0.06
+                        }]);
+                    }
                     materials.get_mut("texts").unwrap().push(json!({"id":id,"type":"text","typesetting":0,"alignment":1,"letter_spacing":0,"line_spacing":0.02,"line_feed":1,"line_max_width":0.82,"force_apply_line_max_width":false,"check_flag":15,"global_alpha":1,
-                        "content":json!({"text":c.text,"styles":[{"fill":{"alpha":1,"content":{"render_type":"solid","solid":{"alpha":1,"color":rgb}}},"range":[0,c.text.chars().count()],"size":size,"bold":false,"italic":false,"underline":false}]}).to_string()}));
+                        "content":json!({"text":c.text,"styles":[style]}).to_string()}));
                     id
                 } else {
                     let s = p.file(&c.source);
@@ -133,13 +141,18 @@ pub fn document(p: &Plan) -> (Value, Value) {
                     }
                 };
                 let speed = next();
-                materials
-                    .get_mut("speeds")
-                    .unwrap()
-                    .push(json!({"id":speed,"type":"speed","speed":1,"mode":0,"curve_speed":null}));
+                let rate = c.video_rate.unwrap_or(1.0);
+                let source_us = if c.video_rate.is_some() {
+                    ((p.us(c.end) - p.us(c.start)) as f64 * rate).round() as i64
+                } else {
+                    p.us(c.source_in + c.end - c.start) - p.us(c.source_in)
+                };
+                materials.get_mut("speeds").unwrap().push(
+                    json!({"id":speed,"type":"speed","speed":rate,"mode":0,"curve_speed":null}),
+                );
                 segments.push(json!({"id":next(),"material_id":material,"target_timerange":{"start":p.us(c.start),"duration":p.us(c.end)-p.us(c.start)},
-                    "source_timerange":if c.kind=="text"{Value::Null}else{json!({"start":p.us(c.source_in),"duration":p.us(c.source_in+c.end-c.start)-p.us(c.source_in)})},
-                    "visible":c.enabled,"volume":volume,"last_nonzero_volume":if volume>0.0 {volume} else {1.0},"speed":1,"reverse":false,"is_tone_modify":false,
+                    "source_timerange":if c.kind=="text"{Value::Null}else{json!({"start":p.us(c.source_in),"duration":source_us})},
+                    "visible":c.enabled,"volume":volume,"last_nonzero_volume":if volume>0.0 {volume} else {1.0},"speed":rate,"reverse":false,"is_tone_modify":false,
                     "extra_material_refs":if c.kind=="text"{vec![]}else{vec![speed]},"common_keyframes":[],"keyframe_refs":[],"render_index":index,"track_render_index":0,"track_attribute":0,
                     "enable_adjust":true,"enable_color_correct_adjust":false,"enable_color_curves":true,"enable_color_wheels":true,"enable_lut":true,"enable_smart_color_adjust":false,
                     "clip":if kind=="audio"{Value::Null}else{json!({"alpha":1,"flip":{"horizontal":false,"vertical":false},"rotation":0,"scale":{"x":c.scale/fit,"y":c.scale/fit},"transform":{"x":2.0*c.x/p.width as f64,"y":-2.0*c.y/p.height as f64}})},

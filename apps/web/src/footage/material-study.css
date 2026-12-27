@@ -1,0 +1,112 @@
+.ms-study {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+.ms-status,
+.ms-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+.ms-status {
+	justify-content: space-between;
+	font-size: 13px;
+	color: var(--material-accent);
+}
+.ms-panels {
+	display: grid;
+	grid-template-columns: minmax(320px, 0.9fr) minmax(396px, 1.1fr);
+	gap: 16px;
+}
+.ms-card {
+	padding: 18px;
+	display: flex;
+	flex-direction: column;
+	gap: 11px;
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	min-width: 0;
+}
+.ms-actions {
+	align-items: flex-end;
+}
+.ms-actions h2 {
+	margin-right: auto;
+	align-self: center;
+}
+.ms-actions label {
+	font-size: 12px;
+	line-height: 1.75;
+	max-width: 104px;
+	color: var(--muted-foreground);
+}
+.ms-actions > input {
+	flex: 1;
+	min-width: 100px;
+}
+.ms-actions > .ms-hit {
+	font-size: 13px;
+	color: var(--material-accent);
+}
+.ms-words {
+	max-height: 470px;
+	overflow-y: auto;
+	line-height: 2;
+	overflow-wrap: anywhere;
+}
+.ms-words > div {
+	padding: 6px 0;
+	border-top: 1px solid var(--border);
+}
+.ms-words button {
+	text-align: left;
+	padding: 1px 0;
+	border-radius: 4px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.ms-words button:is(:hover, [aria-pressed="true"]) {
+	background: var(--material-soft);
+	color: var(--material-accent);
+}
+.ms-preview {
+	text-align: center;
+}
+.ms-preview :is(img, video) {
+	display: block;
+	object-fit: contain;
+	margin: 0 auto 10px;
+	max-width: 100%;
+	width: auto;
+	height: auto;
+	max-height: 50vh;
+	border-radius: 6px;
+}
+.ms-preview a {
+	color: var(--material-accent);
+	text-decoration: underline;
+}
+.ms-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-height: 210px;
+	flex: 1;
+	border: 1px dashed var(--border);
+	border-radius: 10px;
+	color: var(--muted-foreground);
+	gap: 6px;
+	padding: 10px;
+	text-align: center;
+}
+@media (max-width: 920px) {
+	.ms-panels {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.ms-words {
+		max-height: 220px;
+	}
+}

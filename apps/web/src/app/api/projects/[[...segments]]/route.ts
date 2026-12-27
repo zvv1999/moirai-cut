@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { applyStudioEdit } from "@/server/studio-edit";
+import { preserveProduction } from "@/server/production-binding";
 import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import {
@@ -289,10 +291,54 @@ export async function PUT(request: Request, { params }: Context) {
 	);
 }
 
+// PATCH /api/projects/<id>/studio. Never accept an arbitrary document or
+// client-supplied lock list. Work and the visual editor use this same CAS.
+export async function PATCH(request: Request, { params }: Context) {
+	const segments = (await params).segments;
+	if (
+		!segments ||
+		segments.length !== 2 ||
+		segments[1] !== "studio" ||
+		!SAFE_ID.test(segments[0])
+	)
+		return failed(new Error("未知工程操作"), 404);
+	const id = segments[0];
+	const expected = request.headers.get("if-match");
+	if (!expected || !/^\d+$/.test(expected))
+		return failed(new Error("请指定工程版本"), 428);
+	const raw = await request.text();
+	if (raw.length > 64 * 1024) return failed(new Error("单次编辑超过上限"), 413);
+	return withProjectLock(id, async () => {
+		try {
+			const current = await readCurrentProjectFile(id);
+			if (!current) return failed(new Error("工程不存在"), 404);
+			if (Number(expected) !== current.revision)
+				return NextResponse.json(
+					{
+						code: "revision_conflict",
+						error: "工程已更新，请核对差异",
+						revision: current.revision,
+					},
+					{ status: 409 },
+				);
+			const mutation = await applyStudioEdit(current.document, JSON.parse(raw));
+			return await writeProjectFile(
+				id,
+				JSON.stringify(mutation.next),
+				expected,
+				mutation,
+			);
+		} catch (error) {
+			return failed(error);
+		}
+	});
+}
+
 async function writeProjectFile(
 	id: string,
 	body: string,
 	ifMatch: string | null,
+	mutation?: Awaited<ReturnType<typeof applyStudioEdit>>,
 ) {
 	try {
 		// Parse before writing: a malformed body must not replace a good document.
@@ -315,6 +361,8 @@ async function writeProjectFile(
 			);
 		}
 
+		preserveProduction(current?.document, document);
+		if (mutation) document.studio = mutation.studio;
 		// The route owns the revision: a client-supplied one is discarded, so a
 		// caller cannot rewind history by echoing back a stale number. Resume-state
 		// autosaves are still persisted, but only editorial changes create versions.
@@ -342,8 +390,10 @@ async function writeProjectFile(
 					"utf8",
 				);
 				await pruneRevisionHistory({ revDir });
-			} catch {
-				// A failed snapshot must not block the write itself.
+			} catch (error) {
+				// A review transaction promises undo. Fail before publishing if we cannot keep its snapshot.
+				if (mutation) throw error;
+				// Ordinary autosaves retain their existing best-effort policy.
 			}
 		}
 		// Write-then-rename, so a crash mid-write cannot leave a truncated
@@ -360,6 +410,7 @@ async function writeProjectFile(
 		return NextResponse.json({
 			ok: true,
 			path: projectFile(id),
+			...(mutation ? { changed: mutation.changed, span: mutation.span } : {}),
 			revision,
 			versionCreated,
 		});

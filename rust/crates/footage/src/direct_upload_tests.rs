@@ -985,6 +985,8 @@ async fn one_label_confirmation_publishes_and_resaves_without_second_review() {
         token: "test".into(),
     });
     let edit = |s: &Shot| ShotEdit {
+        action_range: None,
+        sku_review: None,
         keep_original_audio: Some(s.keep_original_audio),
         is_featured: Some(s.is_featured),
         details: Some(s.details.clone()),

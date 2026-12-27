@@ -36,6 +36,10 @@ const nextConfig: NextConfig = {
 	reactStrictMode: true,
 	productionBrowserSourceMaps: true,
 	output: "standalone",
+	// A signed desktop bundle must remain immutable when the editor prefetches a page.
+	experimental: {
+		isrFlushToDisk: process.env.NEXT_PUBLIC_OPENCUT_PROJECT_FILES !== "1",
+	},
 	// Project media deliberately lives outside the repository and is resolved at
 	// request time. Next 16.2 reports that intentional dynamic filesystem access
 	// as an NFT whole-project warning even though the route has explicit trace
@@ -53,6 +57,8 @@ const nextConfig: NextConfig = {
 		"/api/media/**": externalProjectRouteExcludes,
 		"/api/media-jobs/**": externalProjectRouteExcludes,
 		"/api/native-delivery/**": externalProjectRouteExcludes,
+		"/api/production/**": externalProjectRouteExcludes,
+		"/api/production": externalProjectRouteExcludes,
 	},
 	images: {
 		remotePatterns: [

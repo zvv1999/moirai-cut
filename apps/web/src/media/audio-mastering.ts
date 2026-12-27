@@ -57,10 +57,8 @@ export async function applyAudioMasteringToBuffer({
 }: {
 	audioBuffer: AudioBuffer;
 }): Promise<AudioBuffer> {
-	if (getAudioBufferPeak({ audioBuffer }) <= MASTER_OUTPUT_HEADROOM) {
-		return audioBuffer;
-	}
-
+	// Preview always uses this chain. Bypassing it on quieter exports changes
+	// both gain and the compressor's look-ahead delay.
 	const offlineContext = new OfflineAudioContext(
 		audioBuffer.numberOfChannels,
 		Math.max(1, audioBuffer.length),

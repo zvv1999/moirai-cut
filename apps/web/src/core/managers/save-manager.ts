@@ -8,7 +8,7 @@ interface SaveManagerEditor {
 		saveCurrentProject(): Promise<void>;
 	};
 	scenes: { subscribe(listener: () => void): () => void };
-	timeline: { subscribe(listener: () => void): () => void };
+	timeline: { subscribe(listener: (reason?: "preview") => void): () => void };
 }
 
 type SaveManagerOptions = {
@@ -63,8 +63,9 @@ export class SaveManager {
 			this.editor.scenes.subscribe(() => {
 				this.markDirty();
 			}),
-			this.editor.timeline.subscribe(() => {
-				this.markDirty();
+			this.editor.timeline.subscribe((reason) => {
+				// A drag preview and its dismissal do not change the saved tracks.
+				if (reason !== "preview") this.markDirty();
 			}),
 		];
 	}

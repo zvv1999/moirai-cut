@@ -166,6 +166,23 @@ function EditorRuntimeBindings() {
 	// Expose the out-of-page agent surface only once a project is live, so an
 	// external driver can never observe a half-loaded editor.
 	useEffect(() => installAgentBridge(), []);
+	useEffect(() => {
+		const id = editor.project.getActiveOrNull()?.metadata.id;
+		if (!id) return;
+		const key = "moirai-delivery-" + id;
+		const pending = sessionStorage.getItem(key);
+		if (!pending) return;
+		sessionStorage.removeItem(key);
+		const toastId = toast.loading("正在检查交付版本");
+		void (async () => {
+			const input = JSON.parse(pending);
+			const projectRevision = editor.agent.getState().loadedFileRevision;
+			if (projectRevision == null || input.projectId !== id) throw Error("请先保存此工程再导出");
+			const { deliverProduction } = await import("@/footage/deliver-production");
+			await deliverProduction({ ...input, projectRevision }, (message) => toast.loading(message, { id: toastId }));
+			toast.success("已导出 MP4 和剪映包，可在素材库的制作任务中下载", {id:toastId});
+		})().catch((e) => toast.error(e.message, {id:toastId}));
+	}, [editor]);
 
 	// The editor is no longer the only writer of its own document: with the
 	// project on disk, an agent or another window can change it. Watch the file

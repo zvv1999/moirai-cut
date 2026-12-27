@@ -169,7 +169,7 @@ export class AudioManager {
 		if (!audioContext) return;
 
 		this.stopPlayback();
-		this.playbackSessionId++;
+		const sessionId = this.playbackSessionId;
 		this.playbackLatencyCompensationSeconds = 0;
 
 		const tracks = this.editor.scenes.getActiveScene().tracks;
@@ -182,8 +182,9 @@ export class AudioManager {
 			await audioContext.resume();
 		}
 
-		this.clips = await collectAudioClips({ tracks, mediaAssets });
-		if (!this.editor.playback.getIsPlaying()) return;
+		const clips = await collectAudioClips({ tracks, mediaAssets });
+		if (sessionId !== this.playbackSessionId || !this.editor.playback.getIsPlaying()) return;
+		this.clips = clips;
 
 		this.playbackStartTime = time;
 		this.playbackStartContextTime = audioContext.currentTime;
@@ -230,6 +231,9 @@ export class AudioManager {
 	}
 
 	private stopPlayback(): void {
+		// A paused iterator may still be awaiting its next scheduling window.
+		// Invalidate it before an edit can dispose its media input.
+		this.playbackSessionId++;
 		if (this.scheduleTimer && typeof window !== "undefined") {
 			window.clearInterval(this.scheduleTimer);
 		}
@@ -383,12 +387,14 @@ export class AudioManager {
 			const aheadTime = timelineTime - this.getPlaybackTime();
 			const targetAhead = this.lastPlaybackRate;
 			if (aheadTime >= targetAhead) {
-				await this.waitUntilCaughtUp({ timelineTime, targetAhead });
+				await this.waitUntilCaughtUp({ timelineTime, targetAhead, sessionId });
 				if (sessionId !== this.playbackSessionId) return;
 			}
 		}
 
-		this.clipIterators.delete(clip.id);
+		if (this.clipIterators.get(clip.id) === iterator) {
+			this.clipIterators.delete(clip.id);
+		}
 		// don't remove from activeClipIds - prevents scheduler from restarting this clip
 		// the set is cleared on stopPlayback anyway
 	}
@@ -472,13 +478,15 @@ export class AudioManager {
 	private waitUntilCaughtUp({
 		timelineTime,
 		targetAhead,
+		sessionId,
 	}: {
 		timelineTime: number;
 		targetAhead: number;
+		sessionId: number;
 	}): Promise<void> {
 		return new Promise((resolve) => {
 			const checkInterval = setInterval(() => {
-				if (!this.editor.playback.getIsPlaying()) {
+				if (sessionId !== this.playbackSessionId || !this.editor.playback.getIsPlaying()) {
 					clearInterval(checkInterval);
 					resolve();
 					return;

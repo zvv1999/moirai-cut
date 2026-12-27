@@ -1,0 +1,53 @@
+.ma-library {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+.ma-filters,
+.ma-filters label {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	white-space: nowrap;
+}
+.ma-filters select {
+	max-width: 260px;
+	background: var(--background);
+	border: 1px solid var(--border);
+	padding: 6px 12px;
+	border-radius: 7px;
+}
+.ma-grid {
+	display: grid;
+	gap: 16px;
+	grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr));
+}
+.ma-grid article {
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	overflow: hidden;
+	max-width: 620px;
+}
+.ma-grid img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.ma-caption {
+	padding: 13px 15px;
+	display: grid;
+	gap: 5px;
+	overflow-wrap: anywhere;
+}
+.ma-caption small {
+	color: var(--material-accent);
+}
+.ma-caption h3 {
+	font-weight: 600;
+	font-size: 15px;
+}
+.ma-caption summary {
+	font-size: 13px;
+	cursor: pointer;
+	margin-top: 6px;
+}

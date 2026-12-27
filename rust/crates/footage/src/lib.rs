@@ -1,4 +1,5 @@
 pub mod adaptive_lut;
+pub use moirai_knowledge as knowledge;
 pub mod domain;
 pub mod edge;
 pub mod edge_client;
@@ -11,6 +12,7 @@ pub mod media;
 pub mod model;
 pub mod preview;
 pub mod products;
+pub mod recipes;
 pub mod service;
 pub mod storage;
 pub mod store;

@@ -216,6 +216,7 @@ export function evaluateInPage({
  */
 export async function callBridge({
 	method,
+	timeoutMs,
 	args = [],
 	port = DEFAULT_PORT,
 	projectId,
@@ -239,6 +240,7 @@ export async function callBridge({
 	const value = await evaluateInPage({
 		webSocketDebuggerUrl: target.webSocketDebuggerUrl,
 		expression,
+		timeoutMs,
 	});
 	return { value, target: { url: target.url, title: target.title } };
 }

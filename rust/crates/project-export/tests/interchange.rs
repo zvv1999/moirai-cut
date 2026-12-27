@@ -307,3 +307,45 @@ fn mixed_rate_xml_is_conformed_without_moving_cut_points() {
     v["target"] = json!("jianying");
     assert!(plan(&v).unwrap().bakes.is_empty());
 }
+
+#[test]
+fn phrase_caption_remains_editable_with_contrast_in_jianying() {
+    let mut v = fixture("jianying");
+    element(&mut v)["type"] = json!("text");
+    element(&mut v).as_object_mut().unwrap().remove("mediaId");
+    element(&mut v)["params"] = json!({"content":"一起坐坐","fontSize":3.1,
+        "background.enabled":true,"background.color":"#151619cc"});
+    let out = execute(json!({"action":"serialize","plan":plan(&v).unwrap()})).unwrap();
+    let info: Value =
+        serde_json::from_str(out["documents"]["draft_info.json"].as_str().unwrap()).unwrap();
+    let content: Value =
+        serde_json::from_str(info["materials"]["texts"][0]["content"].as_str().unwrap()).unwrap();
+    assert_eq!(content["text"], "一起坐坐");
+    assert!(
+        content["styles"][0]["strokes"][0]["width"]
+            .as_f64()
+            .unwrap()
+            > 0.0
+    );
+    assert_eq!(info["tracks"][0]["type"], "text");
+}
+
+#[test]
+fn stable_visual_slowdown_remains_a_native_rate_in_jianying() {
+    let mut v = fixture("jianying");
+    let e = element(&mut v);
+    e["retime"] = json!({"rate":0.75,"maintainPitch":false});
+    e["isSourceAudioEnabled"] = json!(false);
+    let p = plan(&v).unwrap();
+    assert!(p.bakes.is_empty());
+    let out = execute(json!({"action":"serialize","plan":p})).unwrap();
+    let info: Value =
+        serde_json::from_str(out["documents"]["draft_info.json"].as_str().unwrap()).unwrap();
+    let seg = &info["tracks"][0]["segments"][0];
+    assert_eq!(seg["speed"], 0.75);
+    assert_eq!(info["materials"]["speeds"][0]["speed"], 0.75);
+    assert_eq!(seg["source_timerange"]["duration"], 750750);
+    assert_eq!(seg["target_timerange"]["duration"], 1001000);
+    element(&mut v)["retime"]["reverse"] = json!(true);
+    assert!(!plan(&v).unwrap().bakes.is_empty());
+}
