@@ -1,6 +1,7 @@
-import { betterAuth, type RateLimit } from "better-auth";
+import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { Redis } from "@upstash/redis";
+import { createAuthRateLimitStorage } from "./rate-limit";
 import { getDb } from "@/db";
 import { webEnv } from "@/env/web";
 
@@ -40,15 +41,7 @@ function createAuth() {
 		},
 		rateLimit: {
 			storage: "secondary-storage",
-			customStorage: {
-				get: async (key) => {
-					const value = await redis.get(key);
-					return value as RateLimit | undefined;
-				},
-				set: async (key, value) => {
-					await redis.set(key, value);
-				},
-			},
+			customStorage: createAuthRateLimitStorage(redis),
 		},
 		baseURL: webEnv.NEXT_PUBLIC_SITE_URL,
 		appName: "Moirai Cut",

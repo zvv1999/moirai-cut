@@ -290,7 +290,7 @@ struct Match {
     mentions: Vec<ProductMention>,
 }
 
-fn parse_matches(text: &str, products: &[Product]) -> Result<Vec<ProductMatch>> {
+pub(crate) fn parse_matches(text: &str, products: &[Product]) -> Result<Vec<ProductMatch>> {
     let result: Matches = serde_json::from_str(text).context("商品识别格式无效")?;
     ensure!(result.matches.len() <= products.len(), "商品识别数量无效");
     let mut matches = vec![];

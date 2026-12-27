@@ -40,6 +40,16 @@ export interface InterchangePlan {
 	duration: number;
 	files: InterchangeSource[];
 	bakes: InterchangeBake[];
+	editability?: {
+		id: string;
+		name: string;
+		kind: string;
+		from: number;
+		until: number;
+		editable: string[];
+		source: string;
+		baked: string | null;
+	}[];
 	warnings: string[];
 }
 export interface ProjectExportResult {

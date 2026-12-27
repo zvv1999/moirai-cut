@@ -282,7 +282,35 @@ pub struct Shot {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ProductPin {
+    pub id: String,
+    pub alias: String,
+    pub revision: u64,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AgentEvidence {
+    pub card_sha256: String,
+    pub receipt_id: String,
+    pub at_ticks: i64,
+    pub confidence: u8,
+    pub neutral: bool,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SkuReview {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent: Option<AgentEvidence>,
+    pub products: Vec<ProductPin>,
+    pub evidence: String,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ShotEdit {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action_range: Option<ActionRange>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sku_review: Option<SkuReview>,
     #[serde(default)]
     pub keep_original_audio: Option<bool>,
     #[serde(default)]
@@ -302,6 +330,12 @@ pub struct ShotEdit {
     pub roles: Vec<Role>,
     pub unsupported_claims: Vec<String>,
     pub recipe: Recipe,
+}
+#[derive(Serialize, Deserialize, Debug, Clone, Copy)]
+#[serde(deny_unknown_fields)]
+pub struct ActionRange {
+    pub start: i64,
+    pub end: i64,
 }
 impl ShotEdit {
     pub fn apply(self, shot: &mut Shot, source: &Source) -> Result<()> {

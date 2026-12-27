@@ -47,6 +47,13 @@ export interface TTimelineViewState {
 }
 
 export interface TProject {
+	/** Read-only link data. Only the revision-gated Studio route writes it. */
+	readonly studio?: {
+		scenes: {
+			sceneId: string;
+			anchors?: { key: string; offsets: Record<string, number> }[];
+		}[];
+	};
 	metadata: TProjectMetadata;
 	scenes: TScene[];
 	currentSceneId: string;

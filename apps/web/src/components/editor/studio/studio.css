@@ -1,0 +1,268 @@
+.moirai-studio {
+	--ms-bg: var(--background, #151619);
+	--ms-card: color-mix(in srgb, var(--foreground) 4%, var(--ms-bg));
+	--ms-text: var(--foreground);
+	--ms-muted: var(--muted-foreground);
+	--ms-line: color-mix(in srgb, var(--foreground) 13%, transparent);
+	--ms-accent: light-dark(#007367, #61e0c1);
+	color-scheme: light;
+	position: fixed;
+	z-index: 58;
+	top: 46px;
+	right: 8px;
+	display: flex;
+	flex-direction: column;
+	width: clamp(372px, 34vw, 510px);
+	max-width: calc(100vw - 16px);
+	max-height: calc(100dvh - 54px);
+	color: var(--ms-text);
+	background: var(--ms-bg);
+	border-radius: 13px;
+	border: 1px solid var(--ms-line);
+	box-shadow: 0 18px 62px #02060a55;
+	overflow: clip;
+	font-size: 12px;
+	line-height: 1.5;
+	letter-spacing: normal;
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+.dark .moirai-studio {
+	color-scheme: dark;
+}
+.moirai-studio .ms-top {
+	flex: none;
+	display: grid;
+	gap: 8px;
+	padding: 12px 12px 8px;
+	border-bottom: 1px solid var(--ms-line);
+	max-height: 44vh;
+	overflow: auto;
+}
+.moirai-studio .ms-tabs {
+	display: flex;
+	gap: 2px;
+	justify-content: space-between;
+	overflow-x: auto;
+}
+.moirai-studio .ms-group {
+	margin: 0;
+	border: 0;
+	min-width: 0;
+	padding: 0;
+}
+.moirai-studio .ms-content {
+	flex: 1 1 auto;
+	border: 0;
+	margin: 0;
+	min-height: 0;
+	min-width: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 0 11px 12px;
+	scrollbar-width: thin;
+}
+.moirai-studio section {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+	background: var(--ms-card);
+	border: 1px solid var(--ms-line);
+	border-radius: 10px;
+	margin: 10px 0 0;
+	padding: 10px;
+}
+.moirai-studio article {
+	padding: 8px 0;
+	border-top: 1px solid var(--ms-line);
+}
+.moirai-studio .ms-live {
+	padding: 8px;
+	border-radius: 5px;
+	border-inline-start: 2px solid var(--ms-accent);
+	background: color-mix(in srgb, var(--ms-accent) 6%, transparent);
+}
+.moirai-studio .ms-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+.moirai-studio .ms-row > strong,
+.moirai-studio .ms-row > span,
+.moirai-studio .ms-row > input {
+	flex: 1 1 auto;
+}
+.moirai-studio .ms-row > span,
+.moirai-studio p,
+.moirai-studio small {
+	color: var(--ms-muted);
+	margin: 0;
+}
+.moirai-studio p[role="status"] {
+	color: var(--ms-accent);
+}
+.moirai-studio p[role="alert"] {
+	color: light-dark(#a34b15, #ffc38b);
+}
+.moirai-studio strong {
+	font-size: 13px;
+}
+.moirai-studio small {
+	display: block;
+	font-size: 10px;
+}
+.moirai-studio button,
+.moirai-studio a,
+.moirai-studio input,
+.moirai-studio textarea,
+.moirai-studio select {
+	min-width: 0;
+	border: 1px solid var(--ms-line);
+	padding: 5px 8px;
+	border-radius: 6px;
+	line-height: 1.4;
+	background: transparent;
+	color: inherit;
+	font-size: 12px;
+}
+.moirai-studio button,
+.moirai-studio a,
+.moirai-studio summary {
+	cursor: pointer;
+}
+.moirai-studio button:hover,
+.moirai-studio a:hover,
+.moirai-studio button[aria-pressed="true"] {
+	background: color-mix(in srgb, var(--ms-accent) 12%, transparent);
+	color: var(--ms-accent);
+	border-color: color-mix(in srgb, var(--ms-accent) 40%, transparent);
+}
+.moirai-studio button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+.moirai-studio .ms-tabs button {
+	border: 0;
+	font-weight: 550;
+	white-space: nowrap;
+}
+.moirai-studio .ms-go {
+	background: var(--ms-accent);
+	color: var(--ms-bg);
+	font-weight: 600;
+}
+.moirai-studio .ms-fields {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 6px;
+}
+.moirai-studio label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.moirai-studio input[type="number"] {
+	width: 88px;
+}
+.moirai-studio input[type="color"] {
+	padding: 2px;
+}
+.moirai-studio textarea {
+	flex: 1;
+	min-height: 65px;
+	resize: vertical;
+}
+.moirai-studio .ms-members {
+	max-height: 127px;
+	overflow: auto;
+	display: grid;
+	gap: 4px;
+	padding: 6px;
+	border: 1px solid var(--ms-line);
+	border-radius: 6px;
+}
+.moirai-studio input {
+	accent-color: var(--ms-accent);
+}
+.moirai-studio .ms-strip {
+	position: relative;
+	overflow: hidden;
+	height: 25px;
+	background: var(--ms-line);
+	border-radius: 5px;
+}
+.moirai-studio .ms-strip i {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	background: color-mix(in srgb, var(--ms-accent) 25%, transparent);
+}
+.moirai-studio input[type="range"] {
+	position: absolute;
+	inset: 0;
+	padding: 0;
+	width: 100%;
+	height: 100%;
+	cursor: ew-resize;
+}
+.moirai-studio .ms-event {
+	text-align: left;
+}
+.moirai-studio .ms-words,
+.moirai-studio .ms-layers {
+	display: flex;
+	gap: 5px;
+	flex-wrap: wrap;
+}
+.moirai-studio .ms-words button {
+	padding: 3px 6px;
+}
+.moirai-studio .ms-layers {
+	max-height: 155px;
+	overflow: auto;
+}
+.moirai-studio .ms-layers button {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	text-align: left;
+	min-width: 0;
+	max-width: 100%;
+}
+.moirai-studio .ms-layers span {
+	display: block;
+	overflow: hidden;
+	max-width: 220px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.moirai-studio .ms-layers b {
+	color: var(--ms-accent);
+	font-size: 15px;
+}
+.moirai-studio .ms-layers img {
+	height: 32px;
+	object-fit: cover;
+	border-radius: 4px;
+}
+.moirai-studio .ms-frame {
+	display: block;
+	margin: auto;
+	max-height: 245px;
+	max-width: 100%;
+	object-fit: contain;
+	border-radius: 5px;
+}
+.moirai-studio pre {
+	padding: 8px;
+	white-space: pre-wrap;
+	background: var(--ms-bg);
+	border-radius: 6px;
+	max-height: 250px;
+	overflow: auto;
+	font-size: 11px;
+}
+.moirai-studio details {
+	padding: 5px 0;
+}

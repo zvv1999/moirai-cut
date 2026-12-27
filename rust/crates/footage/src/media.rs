@@ -18,13 +18,16 @@ pub struct Media {
 
 impl Media {
     pub fn run(&self, tool: &str, args: &[String], timeout: u64) -> Result<String> {
+        self.run_command(Command::new(tool).args(args), timeout)
+    }
+
+    pub(crate) fn run_command(&self, command: &mut Command, timeout: u64) -> Result<String> {
         let dir = self.root.join("process");
         fs::create_dir_all(&dir)?;
         let name = id();
         let out = dir.join(format!("{name}.out"));
         let err = dir.join(format!("{name}.err"));
         let result = (|| {
-            let mut command = Command::new(tool);
             // Redirecting output alone does not prevent Windows console allocation.
             #[cfg(windows)]
             {
@@ -32,7 +35,6 @@ impl Media {
                 command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
             }
             let mut child = command
-                .args(args)
                 .stdin(Stdio::null())
                 .stdout(File::create(&out)?)
                 .stderr(File::create(&err)?)

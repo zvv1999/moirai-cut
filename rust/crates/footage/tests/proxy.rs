@@ -41,6 +41,7 @@ fn model_video_proxies_have_fixed_720p_dimensions() {
             .unwrap();
         let input = if rotate {
             let rotated = directory.path().join("rotation-tag.mp4");
+            // FFmpeg 7 ignores the legacy rotate metadata tag when remuxing.
             media
                 .run(
                     &media.ffmpeg,
@@ -48,12 +49,12 @@ fn model_video_proxies_have_fixed_720p_dimensions() {
                         "-y",
                         "-v",
                         "error",
+                        "-display_rotation:v:0",
+                        "90",
                         "-i",
                         &input.to_string_lossy(),
                         "-c",
                         "copy",
-                        "-metadata:s:v:0",
-                        "rotate=90",
                         &rotated.to_string_lossy(),
                     ]),
                     60,

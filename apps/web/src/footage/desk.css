@@ -1,0 +1,423 @@
+.footage-page,
+.mdx-dialog {
+	--mdx-accent: light-dark(#126754, #72d9bd);
+	--mdx-bg: color-mix(in srgb, #359782 12%, var(--background));
+	--mdx-fg: var(--foreground);
+	--mdx-line: var(--border);
+}
+.footage-page .footage-toolbar {
+	flex-wrap: wrap;
+	gap: 8px 20px;
+}
+.footage-page .footage-tabs {
+	gap: 22px;
+}
+.footage-page .footage-tabs button {
+	white-space: nowrap;
+	padding: 14px 0;
+}
+.footage-page .footage-summary {
+	gap: 16px;
+}
+.mdx-filters,
+.mdx-path {
+	padding: 10px 24px;
+	border-bottom: 1px solid var(--border);
+	background: var(--background);
+}
+.mdx-line,
+.mdx-form label,
+.mdx-dialog label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	flex-wrap: wrap;
+	font-size: 13px;
+}
+.mdx-line + .mdx-line {
+	margin-top: 8px;
+}
+.mdx-space {
+	flex: 1;
+}
+.mdx-line label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	white-space: nowrap;
+}
+.mdx-line :is(input:not([type="checkbox"]), select),
+.mdx-form :is(input, select),
+.mdx-dialog fieldset > input {
+	font-size: 13px;
+	height: 34px;
+	color: var(--foreground);
+	background: var(--background);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 5px 9px;
+	min-width: 0;
+	max-width: 232px;
+}
+.mdx-line input[type="checkbox"],
+.mdx-dialog input[type="checkbox"] {
+	accent-color: #359782;
+	width: 15px;
+	height: 15px;
+	flex-shrink: 0;
+}
+.mdx-line select {
+	max-width: 166px;
+}
+.mdx-line input[type="number"] {
+	width: 99px;
+}
+.mdx-form input[type="color"] {
+	padding: 2px;
+}
+.mdx-filters .footage-filters {
+	margin: 0;
+	flex: 0 1 auto;
+	gap: 8px;
+}
+.mdx-filters .footage-search input {
+	height: 32px;
+	border: 0;
+	box-shadow: none;
+	padding-left: 32px;
+	background: none;
+	width: 222px;
+}
+.mdx-filters .footage-search {
+	height: 34px;
+	min-width: 150px;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+}
+.mdx-filters .footage-filters select {
+	width: 119px;
+}
+.mdx-line button:not([data-slot]),
+.mdx-main button,
+.mdx-dialog button:not([data-slot]),
+.mdx-primary {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	white-space: nowrap;
+	cursor: pointer;
+	padding: 6px 10px;
+	min-height: 32px;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	font-size: 13px;
+	line-height: 1.4;
+	font-weight: 500;
+	transition: background .12s;
+}
+.mdx-line svg,
+.mdx-primary svg,
+.mdx-main svg,
+.mdx-dialog svg {
+	width: 15px;
+	height: 15px;
+	flex-shrink: 0;
+}
+:is(.mdx-dialog, .mdx-line, .mdx-main, .mdx-list) button:not(:disabled):hover,
+.mdx-line button[aria-pressed="true"] {
+	background: var(--mdx-bg);
+	border-color: #359782;
+	color: var(--mdx-accent);
+}
+:is(.mdx-dialog, .mdx-line, .mdx-main) button:disabled,
+.mdx-primary:disabled {
+	cursor: not-allowed;
+	opacity: 0.48;
+}
+.footage-page .mdx-primary,
+.mdx-dialog .mdx-primary {
+	background: #18765f;
+	border-color: #18765f;
+	color: white;
+}
+.footage-page .mdx-primary:not(:disabled):hover,
+.mdx-dialog .mdx-primary:not(:disabled):hover {
+	background: #125f4e;
+	color: #fff;
+}
+.mdx-muted,
+.mdx-list small,
+.mdx-main small,
+.mdx-dialog small,
+.mdx-dialog p,
+.mdx-main p {
+	font-size: 12px;
+	color: var(--muted-foreground);
+	font-weight: 400;
+	line-height: 1.65;
+}
+.mdx-tier button {
+	border-color: transparent;
+}
+.mdx-tools {
+	margin-bottom: 14px;
+	flex-shrink: 0;
+}
+.mdx-tools button:first-child {
+	max-width: 350px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	display: block;
+	text-align: left;
+}
+.footage-page .footage-detail-heading {
+	margin-bottom: 10px;
+}
+.footage-page .mdx-reason {
+	color: var(--mdx-accent);
+	font-weight: 500;
+}
+.mdx-dialog {
+	width: min(650px, 95vw);
+	max-width: 650px;
+	max-height: 86dvh;
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 11px;
+	padding: 24px;
+	overflow-wrap: anywhere;
+}
+.mdx-dialog h4,
+.mdx-main h3 {
+	font-weight: 600;
+	line-height: 1.6;
+	font-size: 14px;
+}
+.mdx-dialog h4 {
+	border-top: 1px solid var(--border);
+	padding-top: 12px;
+}
+.mdx-dialog fieldset,
+.mdx-form {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
+}
+.mdx-form > input,
+.mdx-form label > input:not([type="number"], [type="color"]),
+.mdx-dialog fieldset > input {
+	flex: 1;
+	min-height: 34px;
+	max-width: none;
+}
+.mdx-dialog small {
+	display: block;
+}
+.mdx-dialog summary,
+.mdx-main summary {
+	font-size: 13px;
+	cursor: pointer;
+	padding-block: 5px;
+	color: var(--mdx-accent);
+}
+.mdx-dialog .mdx-scroll {
+	max-height: 176px;
+	overflow-y: auto;
+	border-block: 1px solid var(--border);
+}
+.mdx-dialog .mdx-scroll label,
+.mdx-product {
+	padding: 8px 0;
+	cursor: pointer;
+	flex-wrap: nowrap;
+}
+.mdx-product img {
+	border-radius: 5px;
+	object-fit: cover;
+	height: 40px;
+}
+.mdx-dialog [role="alert"] {
+	color: var(--destructive);
+}
+.mdx-desk {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+.mdx-split {
+	display: grid;
+	grid-template-columns: minmax(246px, 23%) minmax(0, 1fr);
+	flex: 1;
+	min-height: 0;
+}
+.mdx-list {
+	border-right: 1px solid var(--border);
+	overflow-y: auto;
+	min-height: 0;
+}
+.mdx-list button {
+	display: flex;
+	width: 100%;
+	gap: 5px;
+	flex-direction: column;
+	text-align: left;
+	padding: 15px 22px;
+	border-bottom: 1px solid var(--border);
+	border-left: 3px solid transparent;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+.mdx-list button[aria-pressed="true"] {
+	background: var(--mdx-bg);
+	border-left-color: #359782;
+}
+.mdx-main {
+	padding: 26px clamp(20px, 3vw, 48px) 60px;
+	overflow-y: auto;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.mdx-main h2 {
+	font-size: 22px;
+	line-height: 1.5;
+	margin: 6px 0;
+	font-weight: 600;
+}
+.mdx-main p {
+	margin: 6px 0 10px;
+	font-size: 13px;
+}
+.mdx-block {
+	margin-top: 20px;
+	border-top: 1px solid var(--border);
+	padding-top: 18px;
+}
+.mdx-block h3 {
+	margin-bottom: 10px;
+}
+.mdx-main .mdx-use {
+	display: flex;
+	margin: 0;
+	width: 100%;
+	justify-content: space-between;
+	white-space: normal;
+	border: 0;
+	border-bottom: 1px solid var(--border);
+	padding: 12px 0;
+	border-radius: 0;
+	text-align: left;
+}
+.mdx-cut {
+	display: grid;
+	grid-template-columns: 32px minmax(0, 1fr) auto;
+	padding: 16px 0;
+	border-bottom: 1px solid var(--border);
+	gap: 10px;
+}
+.mdx-cut b {
+	color: var(--mdx-accent);
+	font-variant-numeric: tabular-nums;
+}
+.mdx-note {
+	padding: 10px 14px;
+	background: var(--mdx-bg);
+	margin-top: 10px;
+	border-radius: 6px;
+}
+.mdx-edit .mi-production {
+	grid-template-columns: minmax(0, 1fr);
+	height: auto;
+	flex: 1;
+	min-height: 350px;
+}
+
+@media (max-width: 1200px) {
+	.footage-page .footage-summary {
+		display: none;
+	}
+	.mdx-line select {
+		max-width: 129px;
+	}
+	.mdx-filters .footage-search input {
+		width: 176px;
+	}
+	.mdx-line {
+		gap: 6px;
+	}
+	.mdx-filters,
+	.mdx-path {
+		padding-inline: 15px;
+	}
+}
+@media (max-width: 900px) {
+	.mdx-split {
+		grid-template-columns: 210px minmax(0, 1fr);
+	}
+	.mdx-list button {
+		padding: 10px;
+	}
+	.mdx-filters .footage-filters {
+		width: auto;
+	}
+	.mdx-line {
+		font-size: 12px;
+	}
+	.mdx-main {
+		padding: 16px;
+	}
+	.mdx-line .mdx-space {
+		display: none;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.mdx-line button {
+		transition: none;
+	}
+}
+
+.footage-app .mdx-line label,
+.mdx-dialog .mdx-line label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex-direction: row;
+	white-space: nowrap;
+}
+.footage-app .mdx-muted {
+	white-space: nowrap;
+}
+.mdx-line .mdx-muted {
+	font-size: 12px;
+}
+.mdx-dialog .mdx-sound {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 15px;
+}
+.mdx-main > .mdx-line + button {
+	margin-top: 8px;
+}
+.mdx-dialog .mdx-line input[type="number"] {
+	width: 83px;
+}
+.mdx-dialog fieldset {
+	min-height: fit-content;
+}
+.mdx-dialog {
+	overscroll-behavior: contain;
+}
+.mdx-main small,
+.mdx-dialog small {
+	overflow-wrap: anywhere;
+}
+.footage-page .footage-toolbar > .mdx-primary {
+	margin-left: auto;
+}
+.footage-page .footage-toolbar > .mdx-primary + .footage-summary {
+	margin-left: 0;
+}

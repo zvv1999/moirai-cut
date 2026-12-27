@@ -1,3 +1,4 @@
+import type { DeliveryRequest, DeliveryResult } from "@/footage/deliver-production";
 import { EditorCore } from "@/core";
 import { useAssetsPanelStore } from "@/components/editor/panels/assets/assets-panel-store";
 import {
@@ -106,6 +107,7 @@ export interface AgentBridge {
     maxDim?: number;
   }): Promise<BridgeResult<RenderFramesResult>>;
   startExport(request: { options: ExportOptions; name?: string }): BridgeResult<ExportJobState>;
+  deliverProduction(request: DeliveryRequest): Promise<BridgeResult<DeliveryResult>>;
   getExport(request: { jobId: string }): BridgeResult<ExportJobState | null>;
   listExports(): BridgeResult<ExportJobState[]>;
   cancelExport(request: { jobId: string }): BridgeResult<ExportJobState | null>;
@@ -301,6 +303,7 @@ export function installAgentBridge(): () => void {
     renderFrames: (request) =>
       guardAsync(() => EditorCore.getInstance().agent.renderFrames(request)),
     startExport: ({ options, name }) => guard(() => startExportJob({ options, name })),
+    deliverProduction: (request) => guardAsync(async () => (await import("@/footage/deliver-production")).deliverProduction(request)),
     getExport: ({ jobId }) => guard(() => getExportJob({ jobId })),
     listExports: () => guard(() => listExportJobs()),
     cancelExport: ({ jobId }) => guard(() => cancelExportJob({ jobId })),

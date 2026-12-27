@@ -123,3 +123,10 @@ Before controlling a Moirai Cut project, read
 entry points, `opencut://` context schema, scene/time-sequence inspection,
 multimodal media catalog, revision/idempotency protocol, and the exact tool
 order for iterative human/Agent editing.
+
+## Moirai macOS 本地发布与验收
+
+- 使用 tools/moirai-engine/stage-mac.sh 隔离构建。单独运行 Cargo 验收时也使用任务私有的 CARGO_TARGET_DIR，并在任务结束时清理该临时目录。不要清空共享 target。
+- 每次验收使用独立目录。延续现有 Moirai-版本-验收、Moirai-版本-正式验收或冷启动核查-日期/批次布局，沿用发行校验.txt、打包核验.log、tests.log、切换.log 的成功记录。不要跨批次复用日志。
+- 新增或复制 pack.py、switch.py 时，在最后一个成功步骤保留 release_retention.py 的调用。打包、测试及本机切换全部通过之后执行 python3 -B tools/moirai-engine/release_retention.py --apply --accepted "$Q" --installed "$HOME/Moirai"（Q 为本次验收目录）。清理异常单独报告，不能触发应用回滚。不要把打包完成视为已安装验收。
+- 只保留最近两个通过验收的 macOS 版本。当前批次的切换前运行包用于回滚。保留素材、工程、数据库快照、配置和验收记录。详见 tools/moirai-engine/RELEASE_RETENTION.md。

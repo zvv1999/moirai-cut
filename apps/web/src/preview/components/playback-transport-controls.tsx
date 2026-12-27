@@ -28,6 +28,7 @@ const QUALITY_LABELS: Record<PreviewQuality, string> = {
 
 export function PlaybackTransportControls({
 	isPlaying,
+	playKeys,
 	loopEnabled,
 	playbackRate,
 	previewQuality,
@@ -41,6 +42,7 @@ export function PlaybackTransportControls({
 	onPreviewQualityChange,
 }: {
 	isPlaying: boolean;
+	playKeys: readonly string[];
 	loopEnabled: boolean;
 	playbackRate: PlaybackRate;
 	previewQuality: PreviewQuality;
@@ -54,6 +56,11 @@ export function PlaybackTransportControls({
 	onPreviewQualityChange: (quality: PreviewQuality) => void;
 }) {
 	const buttonClassName = "h-7 w-[26px] shrink-0";
+	const action = isPlaying ? "暂停" : "播放";
+	const shortcut = playKeys
+		.map((key) => (key === "Space" ? "空格" : key))
+		.join(" / ");
+	const playLabel = shortcut ? `${action}（${shortcut}）` : action;
 
 	return (
 		<div
@@ -84,8 +91,8 @@ export function PlaybackTransportControls({
 				variant="secondary"
 				size="icon"
 				className={buttonClassName}
-				aria-label={isPlaying ? "暂停（空格）" : "播放（空格）"}
-				title={isPlaying ? "暂停（空格）" : "播放（空格）"}
+				aria-label={playLabel}
+				title={playLabel}
 				onClick={onTogglePlay}
 			>
 				<HugeiconsIcon icon={isPlaying ? PauseIcon : PlayIcon} />

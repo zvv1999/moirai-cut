@@ -15,6 +15,8 @@ export interface StorageAdapter<T> {
 }
 
 export interface MediaAssetData {
+	componentRevision?: string;
+	componentDesign?: string;
 	footage?: import("@/footage/types").FootageLineage;
 	id: string;
 	name: string;

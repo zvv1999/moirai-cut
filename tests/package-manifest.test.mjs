@@ -106,7 +106,7 @@ describe("root package manifest", () => {
 		expect(manifest.overrides).toMatchObject({
 			"brace-expansion": "2.1.7",
 			"fast-uri": "3.1.9",
-			hono: "4.13.11",
+			hono: "4.13.28",
 			undici: "7.30.1",
 		});
 	});

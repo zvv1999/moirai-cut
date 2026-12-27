@@ -577,6 +577,7 @@ fn snapshot(app: &App, root: &Path) -> Result<()> {
                 "shots",
                 "releases",
                 "publications",
+                "layer-media",
                 "analysis",
                 "uploads",
             ]

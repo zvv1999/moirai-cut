@@ -23,6 +23,9 @@ export interface Recipe {
 export interface FootageSource {
 	hasShot?: boolean;
 	previewReady?: boolean;
+	linkedOriginal?: boolean;
+	originalOnline?: boolean;
+	sampledPreview?: boolean;
 	directUpload?: boolean;
 	nasSync?: string;
 	id: string;
@@ -32,6 +35,7 @@ export interface FootageSource {
 	width: number;
 	height: number;
 	durationTicks: number;
+	fps?: number;
 	status: string;
 	nasRelativePath: string | null;
 	error: string | null;
@@ -42,6 +46,9 @@ export interface Role {
 	reason: string;
 }
 export interface Shot {
+	index?:import("./shot-desk").Index;
+	actionRange?:{start:number;end:number};
+	skuReview?:import("./shot-desk").SkuReview;
 	analysisSuggestion?: import("./analysis-review").AnalysisSuggestion | null;
 	tagEvidence?: import("./tag-evidence-view").TagEvidence[];
 	analyzedTags?: string[];
@@ -109,6 +116,7 @@ export interface StorageLocation {
 	error: string | null;
 }
 export interface LibraryState {
+	desk?:import("./shot-desk").Desk;
 	libraryId?: string;
 	tagSettings?: TagSettings;
 	storage?: StorageLocation;

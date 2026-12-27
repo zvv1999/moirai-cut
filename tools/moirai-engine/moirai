@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+RES="$ROOT/Moirai Cut.app/Contents/Resources"
+PAIR="${MOIRAI_MEDIA_BIN:-$HOME/.local/share/moirai-cut/bin}"
+if [ -x "$PAIR/ffmpeg" ] && [ -x "$PAIR/ffprobe" ]; then
+  PATH="$PAIR:$PATH"
+fi
+export PATH="$RES/bin:$PATH"
+export OPENCUT_BASE_URL=http://127.0.0.1:3048
+export MOIRAI_DESKTOP_RENDER=1
+export MOIRAI_AGENT_ANALYSIS_BIN="$RES/bin/moirai-agent-analysis"
+export MOIRAI_FOOTAGE_BIN="$RES/bin/moirai-footage"
+MODEL="$HOME/Library/Application Support/Moirai Cut 47/models/ggml-base-q5_1.bin"
+if [ -f "$MODEL" ] && [ -x /opt/homebrew/bin/whisper-cli ]; then
+  export MOIRAI_WHISPER_MODEL="${MOIRAI_WHISPER_MODEL:-$MODEL}"
+  export MOIRAI_WHISPER_CLI="${MOIRAI_WHISPER_CLI:-/opt/homebrew/bin/whisper-cli}"
+fi
+case "${1-}" in
+  production) shift; exec python3 -B "$RES/production.py" "$@";;
+  auto|sync-library|work-submit|review-pages|review-submit|intake|save-intake|package|compose|inspect-input|review|verify-cut) exec python3 -B "$RES/director.py" "$@";;
+  archive) shift; exec "$RES/bin/node" "$RES/archive.mjs" "$@";;
+  prepare) shift; exec "$RES/bin/node" "$RES/prepare.mjs" "$@";;
+  workflow) shift; exec "$RES/bin/node" "$RES/workflow.mjs" "$@";;
+  knowledge) exec "$ROOT/moirai-knowledge" ;;
+  doctor) exec "$RES/bin/node" "$RES/work/src/moirai-cli.mjs" moirai_runtime '{}' ;;
+  *) exec "$RES/bin/node" "$RES/work/src/moirai-cli.mjs" "$@";;
+esac

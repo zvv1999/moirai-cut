@@ -1,0 +1,118 @@
+.ed-panel {
+	font-size: 13px;
+	margin: 12px 0 4px;
+}
+.ed-track {
+	display: flex;
+	gap: 3px;
+	margin: 22px 0 10px;
+	font-variant-numeric: tabular-nums;
+	border-radius: 5px;
+	overflow: hidden;
+}
+.ed-track span {
+	background: var(--mdx-bg);
+	color: var(--mdx-accent);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	overflow: hidden;
+	padding: 10px 0;
+	text-align: center;
+	min-width: 0;
+	font-weight: 600;
+}
+.ed-track span:nth-child(odd) {
+	background: color-mix(in srgb, var(--mdx-accent) 20%, var(--background));
+}
+.ed-note {
+	color: var(--muted-foreground);
+	margin: 14px 0;
+}
+.ed-row {
+	display: grid;
+	grid-template-columns: minmax(150px, 24%) 1fr auto;
+	gap: 14px;
+	align-items: center;
+	padding: 14px 0;
+	border-top: 1px solid var(--mdx-line);
+}
+.ed-row b {
+	color: var(--mdx-accent);
+}
+.ed-row small {
+	display: block;
+	margin-top: 4px;
+	line-height: 1.6;
+}
+.ed-row strong {
+	font-weight: 500;
+}
+.ed-basis {
+	padding: 12px 0;
+	border-top: 1px solid var(--mdx-line);
+}
+.ed-basis summary {
+	cursor: pointer;
+	margin-bottom: 8px;
+	font-weight: 500;
+}
+.ed-form {
+	display: grid;
+	gap: 12px;
+	margin: 14px 0;
+}
+.ed-form label {
+	display: grid;
+	gap: 5px;
+	min-width: 0;
+}
+.ed-form input {
+	font: inherit;
+	color: inherit;
+	border: 1px solid var(--mdx-line);
+	border-radius: 5px;
+	background: var(--background);
+	padding: 7px 10px;
+	min-width: 0;
+}
+.ed-form fieldset {
+	border-top: 1px solid var(--mdx-line);
+	padding-top: 8px;
+	min-width: 0;
+}
+.ed-form legend {
+	font-weight: 500;
+	padding-right: 12px;
+}
+.ed-form button {
+	justify-self: start;
+}
+.ed-inputs {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+	gap: 10px;
+}
+.ed-observe {
+	display: grid;
+	gap: 6px;
+	grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+}
+.ed-observe button {
+	flex-direction: column;
+	align-items: flex-start;
+	white-space: normal;
+	text-align: left;
+}
+.ed-observe button[aria-pressed="true"] {
+	background: var(--mdx-bg);
+	border-color: var(--mdx-accent);
+	opacity: 1;
+}
+.ed-history {
+	margin-top: 8px;
+	color: var(--muted-foreground);
+	font-size: 13px;
+}
+.ed-history summary {
+	cursor: pointer;
+}

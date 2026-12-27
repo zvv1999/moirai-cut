@@ -55,6 +55,8 @@ import {
 } from "@/components/ui/popover";
 import { TimelineModeStatus } from "./timeline-mode-status";
 import { PrecisionTrimModeSelector } from "./precision-trim-mode-selector";
+import { StudioCenter } from "@/footage/studio-center";
+import { TimelineComponents } from "./timeline-components";
 import { SlidersHorizontal } from "lucide-react";
 
 export { TimelineToolbarButton } from "./timeline-toolbar-button";
@@ -68,6 +70,7 @@ export function TimelineToolbar({
 	minZoom: number;
 	setZoomLevel: ({ zoom }: { zoom: number }) => void;
 }) {
+	const editor = useEditor();
 	const handleZoom = ({ direction }: { direction: "in" | "out" }) => {
 		const newZoomLevel =
 			direction === "in"
@@ -82,6 +85,29 @@ export function TimelineToolbar({
 				<ToolbarLeftSection />
 
 				<div className="flex items-center gap-1">
+					<TimelineComponents />
+					<StudioCenter
+						capture={() => {
+							const project = editor.project.getActiveOrNull();
+							if (!project) throw Error("请先打开工程");
+							const main = editor.scenes.getActiveScene().tracks.main;
+							const slots = [...main.elements]
+								.sort((a, b) => a.startTime - b.startTime)
+								.map((s, i, a) => ({
+									key: s.id,
+									startTicks: s.startTime,
+									durationTicks: s.duration,
+									purpose:
+										i === 0 ? "开场" : i === a.length - 1 ? "收尾" : "展示",
+								}));
+							if (!slots.length) throw Error("主轨还没有镜头");
+							return {
+								projectId: project.metadata.id,
+								name: project.metadata.name + " · 主轨节奏",
+								slots,
+							};
+						}}
+					/>
 					<TimelineEditModeCluster />
 					<SceneSelector />
 				</div>
@@ -338,6 +364,7 @@ function ToolbarLeftSection() {
 						icon={<HugeiconsIcon icon={Bookmark02Icon} />}
 						isActive={isCurrentlyBookmarked}
 						tooltip={isCurrentlyBookmarked ? "移除书签" : "添加书签"}
+						shortcut={shortcutByAction.get("toggle-bookmark")}
 						onClick={({ event }) =>
 							handleAction({ action: "toggle-bookmark", event })
 						}

@@ -67,7 +67,7 @@ import type {
 } from "@/timeline/group-move";
 
 export class TimelineManager {
-	private listeners = new Set<() => void>();
+	private listeners = new Set<(reason?: "preview") => void>();
 	private previewOverlay = new Map<string, Partial<TimelineElement>>();
 	private previewTracks: SceneTracks | null = null;
 	public readonly dragSource = new TimelineDragSource();
@@ -818,7 +818,7 @@ export class TimelineManager {
 			return;
 		}
 		this.previewTracks = this.applyPreviewOverlay(committedTracks);
-		this.notify();
+		this.notify("preview");
 	}
 
 	commitPreview(): void {
@@ -843,7 +843,7 @@ export class TimelineManager {
 		if (this.previewOverlay.size === 0) return;
 		this.previewOverlay.clear();
 		this.previewTracks = null;
-		this.notify();
+		this.notify("preview");
 	}
 
 	private applyPreviewOverlay(tracks: SceneTracks): SceneTracks {
@@ -950,14 +950,14 @@ export class TimelineManager {
 		);
 	}
 
-	subscribe(listener: () => void): () => void {
+	subscribe(listener: (reason?: "preview") => void): () => void {
 		this.listeners.add(listener);
 		return () => this.listeners.delete(listener);
 	}
 
-	private notify(): void {
+	private notify(reason?: "preview"): void {
 		this.listeners.forEach((fn) => {
-			fn();
+			fn(reason);
 		});
 	}
 

@@ -1,6 +1,6 @@
 import { execFile, spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { constants, existsSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { constants, createReadStream, existsSync } from "node:fs";
 import {
 	copyFile,
 	cp,
@@ -39,6 +39,12 @@ const root = () =>
 const isRecord = (v: unknown): v is Record<string, unknown> =>
 	!!v && typeof v === "object" && !Array.isArray(v);
 let build: Promise<unknown> | undefined;
+
+async function sha256(file: string) {
+	const hash = createHash("sha256");
+	for await (const part of createReadStream(file)) hash.update(part);
+	return hash.digest("hex");
+}
 
 export async function interchangeCommand<T>(
 	input: unknown,
@@ -161,6 +167,7 @@ export async function prepareProjectExport({
 		: {};
 	const sources: InterchangeSource[] = [];
 	const originals = new Map<string, string>();
+	const alpha = new Map<string, string>();
 	for (const assetId of references) {
 		signal?.throwIfAborted();
 		const entry = index[assetId];
@@ -171,16 +178,36 @@ export async function prepareProjectExport({
 			!/^[A-Za-z0-9]{1,8}$/.test(entry.ext)
 		)
 			throw new Error(`原素材缺失：${assetId}`);
-		const source = await realpath(
-			path.join(mediaDir, `${assetId}.${entry.ext}`),
-		);
+		let source = await realpath(path.join(mediaDir, `${assetId}.${entry.ext}`));
 		const resolvedMedia = await realpath(mediaDir);
 		if (!source.startsWith(resolvedMedia + path.sep))
 			throw new Error("Source escapes project media directory");
+		const original = entry.original;
+		const overlay = isRecord(original) && original.role === "moirai-alpha";
+		if (overlay) {
+			if (
+				entry.ext !== "webm" ||
+				original.ext !== "mov" ||
+				typeof original.sha256 !== "string" ||
+				(await sha256(source)) !== original.previewSha256
+			)
+				throw new Error(`透明预览已改动，请重新绑定 ${assetId}`);
+			source = await realpath(path.join(mediaDir, `${assetId}-original.mov`));
+			if (
+				!source.startsWith(resolvedMedia + path.sep) ||
+				(await sha256(source)) !== original.sha256
+			)
+				throw new Error(`透明原片校验失败 ${assetId}`);
+			alpha.set(assetId, original.sha256);
+		}
 		const probe = normalizeFfprobe(await runFfprobe({ filePath: source }));
 		const video = probe.videoStreams[0],
 			audio = probe.audioStreams[0];
-		const destination = path.join(folder, "media", `${assetId}.${entry.ext}`);
+		const destination = path.join(
+			folder,
+			"media",
+			`${assetId}.${overlay ? "mov" : entry.ext}`,
+		);
 		const still =
 			entry.type === "image" ||
 			["png", "jpg", "jpeg", "webp", "bmp"].includes(entry.ext.toLowerCase());
@@ -209,6 +236,9 @@ export async function prepareProjectExport({
 		{ action: "plan", project, sources, target, folder, id, now: Date.now() },
 		signal,
 	);
+	for (const item of plan.editability ?? []) {
+		if (alpha.has(item.source)) item.baked = "alpha MOV";
+	}
 	try {
 		await mkdir(path.join(folder, "media"), { recursive: true });
 		for (const source of sources) {
@@ -218,6 +248,11 @@ export async function prepareProjectExport({
 				source.path,
 				constants.COPYFILE_FICLONE,
 			);
+			if (
+				alpha.has(source.id) &&
+				(await sha256(source.path)) !== alpha.get(source.id)
+			)
+				throw new Error(`透明原片复制校验失败 ${source.id}`);
 		}
 		await writeFile(path.join(folder, ".plan.json"), JSON.stringify(plan));
 		await writeFile(
@@ -399,6 +434,7 @@ async function finalizeProjectExport({
 				target: plan.target,
 				warnings: plan.warnings,
 				rendered: plan.bakes,
+				editability: plan.editability,
 				source: "source-project.json",
 			},
 			null,

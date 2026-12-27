@@ -52,6 +52,8 @@ fn recognized_alias_updates_text_and_tags_without_changing_video() {
 }
 fn edit(shot: &Shot) -> ShotEdit {
     ShotEdit {
+        action_range: None,
+        sku_review: None,
         keep_original_audio: Some(shot.keep_original_audio),
         is_featured: Some(shot.is_featured),
         details: Some(shot.details.clone()),

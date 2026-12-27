@@ -29,6 +29,43 @@ export function createLocalRateLimiter({
 	};
 }
 
+export function authLimitDecision({
+	success,
+	reset,
+	now = Date.now(),
+}: {
+	success: boolean;
+	reset: number;
+	now?: number;
+}) {
+	return {
+		allowed: success,
+		retryAfter: success ? null : Math.max(1, Math.ceil((reset - now) / 1000)),
+	};
+}
+
+export function createAuthRateLimitStorage(redis: Redis) {
+	const limits = new Map<string, Ratelimit>();
+	return {
+		async consume(key: string, rule: { window: number; max: number }) {
+			const prefix = `moirai:auth:${rule.window}:${rule.max}`;
+			let limiter = limits.get(prefix);
+			if (!limiter) {
+				limiter = new Ratelimit({
+					redis,
+					prefix,
+					limiter: Ratelimit.slidingWindow(rule.max, `${rule.window} s`),
+					// A slow Redis response must not grant an uncounted request.
+					timeout: 0,
+				});
+				limits.set(prefix, limiter);
+			}
+			const { success, reset } = await limiter.limit(key);
+			return authLimitDecision({ success, reset });
+		},
+	};
+}
+
 const localLimit = createLocalRateLimiter({ limit: 100, windowMs: 60_000 });
 let hostedLimit: Ratelimit | null = null;
 

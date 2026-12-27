@@ -6,9 +6,16 @@ use moirai_footage::{
     store::Store,
 };
 use std::{fs, path::PathBuf, sync::Arc};
+mod author;
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("--knowledge") {
+        return moirai_footage::knowledge::cli();
+    }
+    if std::env::args().nth(1).as_deref() == Some("--author") {
+        return author::run();
+    }
     if std::env::args().nth(1).as_deref() == Some("--edge") {
         let path = std::env::args()
             .nth(2)
