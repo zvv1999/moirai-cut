@@ -14,6 +14,15 @@ import { register } from "tsx/esm/api";
 import { createHash } from "node:crypto";
 register();
 const dir = realpathSync(import.meta.dirname);
+// Check the browser protocol before loading providers. A mismatched parser
+// can accept valid requests but throw TypeError instead of a protocol error.
+const { BrowsingContext } = await import(
+	"chromium-bidi/out/Default/gen/src/protocol-parser/protocol-parser.js"
+);
+const navigate = BrowsingContext.parseNavigateParams;
+assert.equal(navigate({ context: "tab", url: "about:blank" }).url, "about:blank");
+assert.throws(() => navigate({ context: 1, url: 2 }), { error: "invalid argument" });
+
 const core = resolve(dir, "node_modules/@hypit/hypit");
 const { installDistributionPackageResolution } = await import(
 	pathToFileURL(

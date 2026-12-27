@@ -78,16 +78,18 @@ const { overrides } = JSON.parse(
 // Update only the bundled copies, before hashing their manifests.
 function alignDependencies(dest) {
 	const manifest = pkg(dest);
-	const pin = {
-		"@hypit/browser-capture": ["sharp", "0.35.4"],
-		"@hypit/media-local": ["sharp", "0.35.4"],
-		"@hypit/studio": ["vite", "8.2.2"],
+	const pins = {
+		"@hypit/browser-capture": { sharp: "0.35.4", "puppeteer-core": "25.10.0" },
+		"@hypit/provider-html-local": { "puppeteer-core": "25.10.0" },
+		"@hypit/media-local": { sharp: "0.35.4" },
+		"@hypit/studio": { vite: "8.2.2" },
 	}[manifest.name];
-	if (!pin) return;
-	const [name, upstream] = pin;
-	assert.equal(manifest.dependencies[name], upstream);
-	assert.equal(pkg(join(staged, name)).version, overrides[name]);
-	manifest.dependencies[name] = overrides[name];
+	if (!pins) return;
+	for (const [name, upstream] of Object.entries(pins)) {
+		assert.equal(manifest.dependencies[name], upstream);
+		assert.equal(pkg(join(staged, name)).version, overrides[name]);
+		manifest.dependencies[name] = overrides[name];
+	}
 	writeFileSync(join(dest, "package.json"), JSON.stringify(manifest, null, 2) + "\n");
 }
 
