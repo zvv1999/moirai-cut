@@ -233,15 +233,34 @@ struct Query {
     offset: usize,
     limit: Option<usize>,
 }
-fn joint_tea(action: &str, sound: &str) -> bool {
-    sound.contains("倒水声")
-        && (["倒茶", "注茶", "冲茶", "冲泡", "泡茶"]
-            .iter()
-            .any(|a| action.contains(a))
-            || (action.contains("茶汤")
-                && ["注入", "水柱", "倾倒", "倒入", "落入"]
-                    .iter()
-                    .any(|a| action.contains(a))))
+// A pouring sound alone cannot identify what is being poured. Require
+// both the requested subject and a pouring action in this shot.
+fn joint_pour(meaning: &str, action: &str, sound: &str) -> bool {
+    let Some(request) = meaning.trim().strip_suffix('声') else {
+        return false;
+    };
+    let verbs = [
+        "倾倒", "倒入", "注入", "冲泡", "倒", "注", "冲", "泡", "灌", "浇",
+    ];
+    let Some(subject) = verbs.iter().find_map(|v| request.strip_prefix(v)) else {
+        return false;
+    };
+    let subject = subject.trim();
+    if subject.is_empty() || !sound.contains("倒水声") || !action.contains(subject) {
+        return false;
+    }
+    action.split(['。', '；', '，', ',', ';']).any(|part| {
+        part.contains(subject)
+            && !["没有", "未见", "尚未", "准备", "并未", "未在"]
+                .iter()
+                .any(|word| part.contains(word))
+            && (part.contains(request)
+                || [
+                    "注入", "水柱", "倾倒", "倒入", "落入", "流入", "倒进", "灌入", "冲泡",
+                ]
+                .iter()
+                .any(|word| part.contains(word)))
+    })
 }
 
 fn find_sounds(db: &Connection, q: Query) -> Result<Json<Value>> {
@@ -279,11 +298,11 @@ fn find_sounds(db: &Connection, q: Query) -> Result<Json<Value>> {
                 heard["endTicks"] = json!(hi);
                 heard["measurement"] = segment;
                 let action = row["reading"]["action"].as_str().unwrap_or_default();
-                let tea = q.meaning == "倒茶声" && joint_tea(action, &l.text);
-                if tea {
-                    heard["jointMatch"] = json!("倒茶声");
+                let joint = l.kind == "effect" && joint_pour(&q.meaning, action, &l.text);
+                if joint {
+                    heard["jointMatch"] = json!(q.meaning);
                 }
-                if tea || l.text.contains(&q.meaning) || l.kind == q.meaning {
+                if joint || l.text.contains(&q.meaning) || l.kind == q.meaning {
                     hit.push(heard)
                 }
             }
@@ -346,11 +365,27 @@ pub(in crate::service) async fn shot(
 mod tests {
     use super::*;
     #[test]
-    fn water_alone_and_static_tea_are_not_a_pour() {
-        assert!(joint_tea("茶汤注入杯中", "倒水声"));
-        assert!(!joint_tea("玻璃杯中茶汤静置", "倒水声"));
-        assert!(!joint_tea("茶汤注入杯中", "滴水声"));
-        assert!(!joint_tea("倒茶", "碰撞声"));
+    fn pouring_requires_the_requested_subject_an_action_and_overlapping_sound() {
+        for (query, action) in [
+            ("倒茶声", "茶汤注入杯中"),
+            ("倒牛奶声", "牛奶从壶中倒入碗里"),
+            ("倒果汁声", "双手倒果汁"),
+            ("注入精华液声", "精华液缓缓流入瓶中"),
+        ] {
+            assert!(joint_pour(query, action, "倒水声 · 液体注入容器"));
+            assert!(!joint_pour(query, action, "滴水声"));
+            assert!(!joint_pour(query, action, "碰撞声"));
+        }
+        assert!(!joint_pour("倒茶声", "玻璃杯中茶汤静置", "倒水声"));
+        assert!(!joint_pour("倒牛奶声", "果汁倒入杯中", "倒水声"));
+        assert!(!joint_pour("倒牛奶声", "准备倒牛奶", "倒水声"));
+        assert!(!joint_pour(
+            "倒牛奶声",
+            "牛奶放在桌上，果汁倒入杯中",
+            "倒水声"
+        ));
+        assert!(!joint_pour("倒声", "倒入杯中", "倒水声"));
+        assert!(!joint_pour("搅拌声", "搅拌果汁", "倒水声"));
     }
     #[test]
     fn no_audible_content_from_a_visible_action() {

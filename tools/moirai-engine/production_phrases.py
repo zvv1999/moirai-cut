@@ -10,7 +10,17 @@ PUNCT=re.compile(r'[\s，、,。！？!?；;：:…“”‘’]')
 DESCRIBE=re.compile(r'画面[中里上下]|镜头[中里下]|第一帧|第[二三]帧|(?:画面|背景|桌面|桌上|墙面|右边|左边|旁边|前景|中间)(?:是|有|摆着|放着|可见|排列|出现)|'
                     r'可见一|同框|映入眼帘|一只手[将向把拿握]|戴着?.{0,5}的[男女]子|手持.{0,8}(?:杯|瓶|壶)')
 EMPTY_COPY=re.compile(r'全网最低|全网第一|百分之百|零风险|每(?:一)?(?:杯|份|件|款|次|盒|种)都|全部现做|保证见效|包治|销量第一|限时秒杀|最后\d+件|闭眼入|必买神器|绝绝子|品质之选')
-VISIBLE_CLAIM=re.compile(r'滤冰器|调酒壶|雪克杯|红酒杯|高脚杯|酒瓶|瓶盖|茶壶|茶饼|礼盒|茶罐|茶汤|茶叶|茶杯|金色|蓝色|橙色|戴墨镜|戴眼镜')
+COLOR=re.compile(r'[红橙黄绿青蓝紫黑白灰金银粉棕褐米]色')
+
+
+def visual_claims(review):
+    """The reviewing agent supplies visible facts for this cut, never a product preset."""
+    terms=review.get('visualClaims',[])
+    if not isinstance(terms,list) or any(
+            not isinstance(t,str) or not 2<=len(plain(t))<=40 for t in terms):
+        raise ValueError('visualClaims 需为本批旁白中各项可见事实的短语数组，每项 2 至 40 字')
+    return tuple(dict.fromkeys(plain(t) for t in terms))
+
 
 
 def plain(text):return PUNCT.sub('',text)
@@ -20,7 +30,7 @@ def plain(text):return PUNCT.sub('',text)
 # replaying a demonstration. They are not customer copy in two-input mode.
 PLAY_BY_PLAY=re.compile(
     r'(?:先看|再看|看看|来看|瞧瞧|看着|看一看).{0,14}(?:怎么|如何|过程|倒入|端起|放入)|'
-    r'(?:看|瞧)(?:一[杯瓶份盘盒壶碗]|这[杯瓶份盘盒壶碗]).{0,6}(?:饮料|酒|茶|咖啡|产品)|'
+    r'(?:看|瞧)[一这][杯瓶份盘盒壶碗件款张个支条套台双块只把][\u4e00-\u9fff]{1,8}$|'
     r'(?:两个人|两人|几个人|一群人|两位|一名|有人).{0,4}(?:并肩坐|坐在|坐着|站着|走来|举起|正在|在喝|拿着|看向)|'
     r'^(?:也)?有.{0,6}(?:结伴|路过|经过).{0,4}的人$|'
     r'(?:有[人位]|男子|女子|女生|男生|女孩|男孩|顾客|师傅|店员|他正|她正).{0,5}(?:低头|抬手|拿起|倒入|举杯|放入|入镜|转身|结伴而来)|'
@@ -51,7 +61,7 @@ def check_brief(idea):
     return {k:doc[k].strip() for k in keys}
 
 
-def check_copy(mode,rows,observations):
+def check_copy(mode,rows,observations,claims=()):
     check_story(mode,[r['caption'] for r in rows])
     text=''.join(r['caption'] for r in rows)
     if DESCRIBE.search(text) or EMPTY_COPY.search(text):
@@ -65,10 +75,11 @@ def check_copy(mode,rows,observations):
     direct=0
     for i,(row,checks) in enumerate(zip(rows,observations,strict=True),1):
         line=plain(row['caption'])
-        evidence=plain(' '.join(checks))
+        frames=[plain(frame) for frame in checks]
         if not line:raise ValueError(f'{mode} 第 {i} 句缺少有效文字')
-        if len(line)>=4 and line in evidence:direct+=1
-        unknown=[t for t in VISIBLE_CLAIM.findall(line) if t not in evidence]
+        if len(line)>=4 and any(line in frame for frame in frames):direct+=1
+        facts=(*COLOR.findall(line),*(t for t in claims if t in line))
+        unknown=[t for t in facts if not any(t in frame for frame in frames)]
         if unknown:raise ValueError(f'{mode} 第 {i} 句的 {unknown[0]} 在实剪图中未核实，请改写')
     if direct*2>=len(rows):
         raise ValueError(f'{mode} 旁白照抄实剪描述，请将可见依据与对顾客说的话分开')
