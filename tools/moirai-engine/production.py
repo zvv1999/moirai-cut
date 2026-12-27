@@ -254,12 +254,13 @@ class Order:
                 reviews=read(w/'reviewed.json')
                 conform(board,slots,reviews)
                 if c.get('screenRevision'):
-                    from production_phrases import check_copy,plain
-                    evidence={m:check_copy(m,lines,[reviews['cutChecks'][r['cut']-1]for r in board['modes'][m]])
+                    from production_phrases import check_copy,plain,visual_claims
+                    claims=visual_claims(reviews)
+                    evidence={m:check_copy(m,lines,[reviews['cutChecks'][r['cut']-1]for r in board['modes'][m]],claims)
                               for m,lines in slots.items()}
                     if plain(slots['reference'][0]['caption'])==plain(slots['script'][0]['caption']):
                         raise ValueError('独立新脚本需要不同的开场观点')
-                    dump(w/'copy-review.json',dict(brief=c['commercialBrief'],modes=evidence))
+                    dump(w/'copy-review.json',dict(brief=c['commercialBrief'],visualClaims=claims,modes=evidence))
                 dump(w/'final-slots.json',slots)
         else:
             slots,picks=arrange(c,w,rows+extra,doc,plan)

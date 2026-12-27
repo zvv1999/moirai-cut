@@ -39,6 +39,19 @@ class CommercialTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_brief({'brief': {'audience':'朋友'}})
 
+    def test_visual_facts_come_from_this_review_and_must_match_one_frame(self):
+        from production_phrases import visual_claims
+        claims=visual_claims({'visualClaims':['拉链口袋','防滑纹','拉链口袋']})
+        self.assertEqual(claims,('拉链口袋','防滑纹'))
+        lines=[{'caption':'钥匙收进拉链口袋'}]
+        check_copy('script',lines,[['衣服侧面','拉链口袋打开','取出钥匙']],claims)
+        for wrong in [['只有普通纽扣'],['能看到拉链','口袋在背面'],['其他商品的防滑纹']]:
+            with self.subTest(wrong=wrong),self.assertRaisesRegex(ValueError,'拉链口袋'):
+                check_copy('script',lines,[wrong],claims)
+        self.assertEqual(visual_claims({}),())
+        with self.assertRaises(ValueError):
+            visual_claims({'visualClaims':'拉链口袋'})
+
     def test_short_phrases_preserve_words_and_do_not_split_numbers(self):
         line = '今晚留到2027年，给好朋友一个拥抱，别再约下次了。'
         groups = split_line(line)
