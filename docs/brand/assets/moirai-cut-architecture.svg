@@ -1,0 +1,218 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1120 658" width="1120" height="658" role="img" aria-labelledby="title description">
+  <title id="title">Moirai Cut · 从素材到可编辑的成片</title>
+  <desc id="description">Agent 通过 moirai-audible 调用本机工具。原片沉淀为有商品证据的可用分镜，参考工程沉淀为独立的模板与规则。制作任务在主时间线按帧编排，支持局部编辑。交付视频和剪映草稿后，实际用镜、规则版本和交付信息回写素材库。</desc>
+  <defs>
+    <style>
+      text{fill:#f2f6fc;font:550 21px Inter,"PingFang SC","Microsoft YaHei",sans-serif}
+      .title{font-size:26px;font-weight:650}
+      .muted{fill:#adbdce;font-size:18px;font-weight:450}
+      .code{font:16px "SF Mono",Consolas,monospace;letter-spacing:.4px}
+      .ice{fill:#78e9f9}
+      .iris{fill:#c6b5ff}
+      .edge{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+      .flow{fill:none;stroke:url(#link);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+      .facet{stroke-width:1.5;stroke-linejoin:round}
+    </style>
+    <pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r=".9" fill="#a3c9dc" opacity=".22"/>
+    </pattern>
+    <linearGradient id="base" x2=".15" y2="1">
+      <stop stop-color="#121c2b"/><stop offset=".5" stop-color="#0a101b"/><stop offset="1" stop-color="#090c13"/>
+    </linearGradient>
+    <radialGradient id="air">
+      <stop stop-color="#099fb8" stop-opacity=".27"/><stop offset="1" stop-color="#0b7798" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bloom">
+      <stop stop-color="#7468ed" stop-opacity=".30"/><stop offset="1" stop-color="#4c4595" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x2=".6" y2="1">
+      <stop stop-color="#137187"/><stop offset=".4" stop-color="#14b6c8"/><stop offset="1" stop-color="#6de6ef"/>
+    </linearGradient>
+    <linearGradient id="tint" x2=".92" y2=".98">
+      <stop stop-color="#2b3a67"/><stop offset=".45" stop-color="#735ec1"/><stop offset="1" stop-color="#b2a1ff"/>
+    </linearGradient>
+    <linearGradient id="metal">
+      <stop stop-color="#42627a"/><stop offset=".046" stop-color="#121d2c"/><stop offset=".45" stop-color="#1a324b"/>
+      <stop offset=".50" stop-color="#58748e"/><stop offset=".54" stop-color="#0c1825"/><stop offset="1" stop-color="#153148"/>
+    </linearGradient>
+    <linearGradient id="shine" x1=".12" x2=".82" y2="1">
+      <stop stop-color="#8bcfff"/><stop offset=".27" stop-color="#416784"/><stop offset=".68" stop-color="#495679"/><stop offset="1" stop-color="#bcadfb"/>
+    </linearGradient>
+    <linearGradient id="screen" x2=".76" y2="1">
+      <stop stop-color="#263c52"/><stop offset=".55" stop-color="#141f32"/><stop offset="1" stop-color="#1b1e39"/>
+    </linearGradient>
+    <linearGradient id="specular">
+      <stop stop-color="white" stop-opacity="0"/><stop offset=".52" stop-color="white" stop-opacity=".27"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="link" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="400">
+      <stop stop-color="#6bdce9"/><stop offset=".53" stop-color="#4aa4be"/><stop offset="1" stop-color="#908ada"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#e48264"/><stop offset=".58" stop-color="#fcd799"/><stop offset="1" stop-color="#fcad70"/>
+    </linearGradient>
+    <path id="caret" d="M-7 -6L0 0L-7 6" class="edge" stroke="#8ebace"/>
+    <path id="plane" d="M-107 -4L-10 -49Q0 -53 10 -49L107 -4Q115 0 107 4L10 49Q0 53 -10 49L-107 4Q-115 0 -107 -4Z"/>
+    <path id="wall" d="M-111 0V15Q-111 18 -106 20L-10 65Q0 69 10 65L106 20Q111 18 111 15V0Z" fill="url(#metal)" stroke="#416882"/>
+    <g id="tray">
+      <use xlink:href="#wall"/>
+      <use xlink:href="#plane" fill="#102036" stroke="url(#shine)" class="facet"/>
+      <use xlink:href="#plane" transform="scale(.93)" fill="#182840" stroke="#061224" stroke-width="3"/>
+      <path d="M-95 16L-22 50M-95 20L-22 54" stroke="#070e17" stroke-width="1.5" fill="none"/>
+      <path d="M24 48L58 32" stroke="#6df3e8" stroke-linecap="round" stroke-width="3"/>
+      <circle cx="84" cy="21" r="2.2" fill="#76f6ee"/><circle cx="92" cy="17" r="2.2" fill="#76f6ee"/>
+    </g>
+    <g id="landscape">
+      <rect width="74" height="43" fill="url(#sun)" rx="4"/>
+      <circle cx="53" cy="15" r="7" fill="#fff8c8"/>
+      <path d="M0 14L11 8 32 22 45 18 61 24 74 13V39H0Z" fill="#a26769"/>
+      <path d="M0 23L16 14 33 27 51 30 74 17V38Q74 43 69 43H5Q0 43 0 38Z" fill="#443254"/>
+      <path d="M0 28L20 24 55 39 74 29V39Q74 43 70 43H4Q0 43 0 39Z" fill="#1b2036"/>
+    </g>
+    <g id="preview">
+      <rect width="210" height="136" x="-105" y="-68" rx="12" fill="url(#screen)" stroke="url(#shine)" stroke-width="2"/>
+      <rect width="188" height="19" x="-94" y="-59" rx="5" fill="#0b1724"/>
+      <path d="M-83 -49H79" stroke="#71869e" stroke-width="7" stroke-dasharray="1.1 7.9"/>
+      <path d="M-83 -49H77" stroke="#abbfd6" stroke-width="12" stroke-dasharray="1.4 34.6"/>
+      <g transform="translate(-94 -34)">
+        <rect width="48" height="43" rx="4" fill="url(#glass)"/>
+        <circle cx="24" cy="21.5" r="17" fill="#0c2036" stroke="#a9f6fd"/>
+        <circle cx="24" cy="21.5" r="12" fill="#0b1724" stroke="#507991" stroke-width="3"/>
+        <circle cx="21" cy="18" r="5" fill="#3e97a9"/>
+        <path d="M14 17Q16 11 24 11M34 24Q32 30 26 31" fill="none" stroke="#c4f6ff" stroke-linecap="round" stroke-width="2"/>
+        <use xlink:href="#landscape" x="53"/>
+        <g transform="translate(132)">
+          <rect width="56" height="43" rx="4" fill="url(#glass)"/>
+          <path d="M0 24Q14 14 28 23T56 20V39Q56 43 52 43H4Q0 43 0 39Z" fill="#125167"/>
+          <path d="M0 28Q14 18 28 27T56 24M0 34Q14 24 28 33T56 30" class="edge" stroke="#6bdadf"/>
+        </g>
+      </g>
+      <g fill="url(#tint)">
+        <rect x="-94" y="15" width="60" height="12" rx="3"/>
+        <rect x="-30" y="15" width="76" height="12" rx="3"/>
+        <rect x="50" y="15" width="44" height="12" rx="3"/>
+      </g>
+      <rect x="-94" y="33" width="188" height="24" rx="4" fill="#163549"/>
+      <path d="M-89 45h6l3 -5 3 9 4 -15 4 21 4 -16 4 12 4 -9 3 3h11l4 -4 4 9 3 -13 4 16 4 -11 4 3h12l4 -7 3 11 4 -7 4 3h14l4 -5 4 8 4 -13 4 18 4 -12 4 4h9l4 -4 3 8 5 -13 4 17 5 -13 4 7 4 -3h11" class="edge" stroke="#6adee4" stroke-width="1.6"/>
+      <path d="M14 -62V60" stroke="#fff" stroke-width="2"/>
+      <path d="M7 -63H21V-56L14 -48L7 -56Z" fill="white"/>
+    </g>
+  </defs>
+  <rect width="1120" height="658" rx="22" fill="url(#base)"/>
+  <ellipse cx="376" cy="231" rx="258" ry="227" fill="url(#air)"/>
+  <ellipse cx="738" cy="240" rx="273" ry="240" fill="url(#bloom)"/>
+  <rect x="21" y="116" width="1078" height="418" fill="url(#grid)"/>
+  <!-- One host coordinates both asset analysis and the main project. -->
+  <g transform="translate(59 57)">
+    <rect x="-22" y="-22" width="44" height="44" rx="11" fill="#173a48" stroke="#4ab6c5"/>
+    <path d="M-10 -7L-3 0L-10 7M2 7H11" stroke="#8cf5ff" class="edge" style="stroke-width:3"/>
+  </g>
+  <text x="100" y="54" class="title">Agent + Skill</text>
+  <text x="101" y="80" class="code ice">moirai-audible</text>
+  <path d="M304 36V80" stroke="#42536a"/>
+  <g text-anchor="middle">
+    <text x="414" y="65">分组看图</text>
+    <text x="605" y="65">提炼剪辑规则</text>
+    <text x="792" y="65">编排任务</text>
+    <text x="996" y="65">对话微调</text>
+  </g>
+  <path d="M500 57h14m-5 -5 5 5 -5 5M690 57h14m-5 -5 5 5 -5 5M890 57h14m-5 -5 5 5 -5 5" class="edge" stroke="#779eb8"/>
+  <path d="M36 110H1084" stroke="#345066"/>
+  <g stroke="#59859c" fill="none">
+    <path d="M380 110V151M732 110V151" stroke-dasharray="3 4" stroke-width="2"/>
+    <circle cx="380" cy="110" r="4" fill="#91edfc"/><circle cx="732" cy="110" r="4" fill="#baafff"/>
+  </g>
+  <!-- Parallel input rails, a single editable project and two deliveries. -->
+  <path d="M174 195H214Q225 195 227 206L231 225Q233 236 245 236H258M174 372H213Q225 372 227 360L235 295Q237 283 249 283H258" class="flow"/>
+  <path d="M509 252H594M856 236H873Q885 236 887 224L890 206Q892 195 904 195H938M856 283H873Q885 283 887 295L895 360Q897 372 909 372H938" class="flow"/>
+  <use xlink:href="#caret" x="258" y="236"/><use xlink:href="#caret" x="258" y="283"/>
+  <use xlink:href="#caret" x="594" y="252"/><use xlink:href="#caret" x="938" y="195"/><use xlink:href="#caret" x="938" y="372"/>
+  <!-- Input illustration: original footage and a reference edit. -->
+  <g transform="translate(105 190)">
+    <rect x="-38" y="-26" width="77" height="51" rx="6" transform="translate(-6 -5) rotate(-12)" fill="#1e515d" stroke="#64dcd7" stroke-width="1.5"/>
+    <rect x="-43" y="-28" width="86" height="57" rx="7" fill="#1a303e" stroke="#86cedf" stroke-width="1.5"/>
+    <use xlink:href="#landscape" x="-37" y="-21"/>
+  </g>
+  <g transform="translate(105 367)">
+    <rect x="-41" y="-14" width="82" height="45" rx="6" fill="url(#screen)" stroke="#a7a7f5" stroke-width="2"/>
+    <g transform="rotate(-15 -41 -14)">
+      <rect x="-41" y="-29" width="82" height="15" rx="3" fill="#9386d9"/>
+      <path d="M-27 -29l-10 15M-6 -29l-10 15M15 -29L5 -14M36 -29L26 -14" stroke="#1a2439" stroke-width="9"/>
+    </g>
+    <path d="M-30 -2H-8M1 -2H28M-30 10H8M16 10H28" stroke="#c6baff" stroke-linecap="round" stroke-width="5"/>
+    <path d="M-30 21H29" stroke="#74d9ed" stroke-linecap="round" stroke-width="4"/>
+  </g>
+  <!-- An exploded stack of library layers. -->
+  <g transform="translate(380 232)">
+    <use xlink:href="#tray" y="37"/>
+    <use xlink:href="#wall"/>
+    <use xlink:href="#plane" fill="url(#tint)" stroke="#bcb5fc" class="facet"/>
+    <use xlink:href="#plane" transform="scale(.88)" fill="none" stroke="#dcd1ff" opacity=".56"/>
+    <path d="M-96 17L-21 51M92 19L78 26" stroke="#baabff" stroke-width="3" stroke-linecap="round"/>
+    <g transform="translate(0 -39)">
+      <use xlink:href="#wall"/>
+      <use xlink:href="#plane" fill="url(#glass)" stroke="#b2fcff" class="facet"/>
+      <use xlink:href="#plane" transform="scale(.88)" fill="none" stroke="#d5ffff" opacity=".5"/>
+      <path d="M-85 -9L-38 -33 46 32 -3 49Z" fill="url(#specular)"/>
+      <g transform="matrix(1.49 .70 -1.49 .70 0 -45)" fill="none" stroke="#03263e" stroke-linecap="round" stroke-width="4.5">
+        <path d="M12 21H21C28 21 28 43 36 43H52M12 43H21C28 43 28 21 36 21H52"/>
+        <path d="M12 32H52" stroke="white"/>
+      </g>
+      <path d="M-96 17L-21 51M92 19L78 26" stroke="#69eef7" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </g>
+  <!-- A project with a video track, captions, a waveform and one playhead. -->
+  <g transform="translate(732 244)">
+    <rect x="-116" y="-96" width="202" height="127" rx="12" fill="#202e49" stroke="#679db1" stroke-width="1.7"/>
+    <rect x="-107" y="-86" width="206" height="130" rx="12" fill="#353250" stroke="#a192d4" stroke-width="1.7"/>
+    <use xlink:href="#preview" x="10" y="-6"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="105" y="260">原片目录</text>
+    <text x="105" y="288" class="muted">原路径引用</text>
+    <text x="105" y="440">参考工程</text>
+    <text x="105" y="468" class="muted">读取时间线</text>
+    <text x="380" y="382" class="title">Moirai 素材库</text>
+    <text x="380" y="420" class="muted ice">可用分镜 · SKU 证据</text>
+    <text x="380" y="452" class="muted iris">锁镜模板 · 剪辑规则</text>
+    <text x="732" y="382" class="title">Moirai 主工程</text>
+    <text x="732" y="420" class="muted ice">语义选镜 · 按帧编排</text>
+    <text x="732" y="452" class="muted iris">共享时间线 · 局部编辑</text>
+  </g>
+  <!-- Playable MP4 and editable draft. -->
+  <g transform="translate(1011 191)">
+    <rect x="-43" y="-28" width="86" height="57" rx="9" fill="#143242" stroke="#5adae3" stroke-width="2"/>
+    <rect x="-38" y="-23" width="76" height="47" rx="6" fill="url(#glass)"/>
+    <path d="M-10 -14L14 0L-10 14Z" fill="#092330" stroke="#092330" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-29 36H29" stroke-linecap="round" stroke="#7bd2df" stroke-width="3"/>
+  </g>
+  <g transform="translate(1011 364)">
+    <path d="M-43 16L0 38L43 16M-43 5L0 27L43 5" class="edge" stroke="#ab9dfc" style="stroke-width:3"/>
+    <path d="M-44 -8L0 -30L44 -8L0 14Z" fill="url(#tint)" stroke="#d0c2ff" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M-18 -8L-4 -15M-7 -3L7 -10M4 2L18 -5" stroke="#eceaff" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="1011" y="260">有声 MP4</text>
+    <text x="1011" y="288" class="muted">播放与审阅</text>
+    <text x="1011" y="440">剪映工程 ZIP</text>
+    <text x="1011" y="468" class="muted">还原可编辑草稿</text>
+  </g>
+  <path d="M732 477V499Q732 515 716 515H397Q380 515 380 499V477M374 484L380 477L386 484" fill="none" stroke="#4dbac6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="401" y="497" width="310" height="37" rx="6" fill="#0e1925"/>
+  <text text-anchor="middle" x="556" y="522" class="muted ice">回写用镜、规则版本与交付记录</text>
+  <path d="M36 559H1084" stroke="#2a3a4a"/>
+  <g transform="translate(58 606)" class="edge" stroke="#79d4e6">
+    <rect x="-14" y="-14" width="28" height="28" rx="5"/>
+    <path d="M-7 -19V-14M0 -19V-14M7 -19V-14M-7 14V19M0 14V19M7 14V19M-19 -7H-14M-19 0H-14M-19 7H-14M14 -7H19M14 0H19M14 7H19"/>
+    <rect x="-5" y="-5" width="10" height="10" rx="1"/>
+  </g>
+  <text x="95" y="614">本机媒体引擎</text>
+  <path d="M265 589V623" stroke="#405366"/>
+  <g text-anchor="middle">
+    <text x="351" y="613" class="muted">切点检测</text>
+    <text x="488" y="613" class="muted">逐帧取样</text>
+    <text x="622" y="613" class="muted">裁切检查</text>
+    <text x="756" y="613" class="muted">词级对齐</text>
+    <text x="891" y="613" class="muted">图层渲染</text>
+    <text x="1024" y="613" class="muted">音画检查</text>
+  </g>
+</svg>
