@@ -5,6 +5,7 @@
   <p>
     <a href="https://github.com/zvv1999/moirai-cut/releases/download/v0.12.2/Moirai-0.12.2-macOS-arm64-Skill-6.5.2.zip"><strong>下载 Mac 完整包 · Apple 芯片</strong></a>
     &nbsp; · &nbsp; <a href="#快速开始">安装与使用</a>
+    &nbsp; · &nbsp; <a href="#coding-video-与局部编辑">Coding Video 与局部编辑</a>
     &nbsp; · &nbsp; <a href="#系统架构">系统架构</a>
     &nbsp; · &nbsp; <a href="#从源码启动">开发者指南</a>
   </p>
@@ -30,9 +31,40 @@
 - **让口播讲清商品价值**　按使用场景写旁白，逐镜核对可见卖点。字幕按发声位置拆分，每屏最多 12 个字符。交付前逐镜检查声音，拦截超过 1.5 秒的连续静音。
 - **保留精修空间**　在主时间线的「审片与编辑」里查看素材来源、修改参数、写批注和对比版本。剪映交付保留切点、变速、独立音轨和可编辑文字。
 
+### Coding Video 与局部编辑
+
+同一支片子，首剪时可以用参数编排画面，精修时可以只改一个元素。
+
+> 第二镜推近到拨盘，转动时放大到 110%，结束时回到原构图。只把这一镜的标题提前 6 帧，其他标题和旁白保持原位。
+
+- **按帧编排画面**　Agent 用 `moirai_material` 的 `visual.shots` 描述每个镜头。`points` 把原片的动作对准成片帧，`motion` 控制焦点、缩放与缓动。画面变速时，旁白可保持原速，字幕按实际发声时间高亮。
+- **单独改一个元素**　在主时间线选中标题，打开「审片与编辑 → 参数」，调整出现时间、文案、位置、字号、颜色或不透明度。只保存当前对象，其他实例不变。选中音频或视频还可单独调音量。
+- **让多个元素联动**　用「共享参数」统一一组标题的样式，或用「移动共享锚点」让标题和音效一起移位。保存前可查看影响范围。
+
+**哪些还能改字？** 用 `textTracks` 生成的原生文字可以逐字改。`visualTrack` 把带原声的无字画面和透明字幕放在不同轨道，字幕可整层移动。要修改已合成到画面里的文字或动效，需回到原配方重新渲染。导出到剪映后，保留为文字轨的内容仍能直接改字。
+
+<details>
+<summary><strong>试一段 3 秒动效 · 只把第二项提前 6 帧</strong></summary>
+
+接入 Moirai MCP 后，让 Agent 用下列参数调用 `moirai_component`。三项内容依次在第 0、30、60 帧出现。
+
+```json
+{
+  "action": "render",
+  "design": {
+    "kind": "reveal", "lines": ["取景", "对焦", "按下快门"],
+    "fps": 30, "frames": 90, "starts": [0, 30, 60]
+  }
+}
+```
+
+将 `starts` 改成 `[0, 24, 60]` 再渲染，「对焦」提前 0.2 秒，首尾两项的出现时间不变。组件参数和成片按版本保存，可用 `history` 查版本、`reuse` 取回原版。
+
+</details>
+
 ## 系统架构
 
-![Moirai 架构图。当前 Agent 组织素材理解与规则提炼，两路输入在素材库汇合。制作任务装配主工程，导出视频和剪映草稿，并回写用镜与规则版本。](docs/brand/assets/moirai-cut-architecture.svg)
+![Moirai 架构图。Agent 组织素材理解与规则提炼，两路输入在素材库汇合。主工程支持按帧编排和局部编辑，导出视频和剪映草稿，并回写用镜与规则版本。](docs/brand/assets/moirai-cut-architecture.svg)
 
 **Agent 负责判断，Moirai 保存资产和工程。** `moirai-audible` 把看图、提炼规则、制作和复核串在一起。具备读图和本地命令权限的 Agent 都可以使用，支持子任务时可在同一会话并行看图。Skill 不要求指定模型，也不依赖系统 Vision。
 
@@ -74,6 +106,7 @@
 | 素材库 | 原片、分镜、商品归属、审核与版本 | [管理界面](apps/web/src/footage/) · [素材服务](rust/crates/footage/src/service/understanding/) |
 | 剪辑知识 | 读取工程、提炼规则、按新目标排镜 | [数据设计](docs/moirai-knowledge.md) · [规则计算](rust/crates/knowledge/src/) |
 | 媒体处理 | 素材加工、图层合成与语音联动 | [素材加工](apps/mcp/src/material-operations.mjs) · [语音同步](apps/mcp/src/speech-sync.mjs) |
+| 编排与局部编辑 | 按帧映射、镜头运动、分轨写入与元素调整 | [画面配方](apps/mcp/src/visual-track.mjs) · [动效组件](apps/mcp/src/timeline-results.mjs) · [分轨写入](apps/mcp/src/visual-binding.mjs) · [参数面板](apps/web/src/components/editor/studio/parameters.tsx) |
 | 制作与审片 | 选镜、锁镜、主工程装配与人工精修 | [制作任务](rust/crates/footage/src/service/production/) · [工程装配](apps/web/src/app/api/production/route.ts) · [审片面板](apps/web/src/components/editor/studio/) |
 | 导出 | 交付回读、媒体引用校验、草稿还原 | [交付校验](tools/moirai-engine/production_verify.py) · [剪映导入器](tools/moirai-engine/import_draft.swift) |
 

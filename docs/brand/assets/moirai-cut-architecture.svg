@@ -101,10 +101,10 @@
   <g text-anchor="middle">
     <text class="title" x="733" y="203">Moirai 主工程</text>
     <text class="muted" x="733" y="238">语义选镜 · 去重 · 锁镜</text>
-    <text class="muted" x="733" y="266">旁白对齐 · 短字幕</text>
+    <text class="muted" x="733" y="266">按帧编排 · 声画同步</text>
     <use xlink:href="#tracks" x="625" y="289"/>
     <text class="cyan" x="733" y="400">共享主时间线</text>
-    <text class="muted" x="733" y="430">审片 · 精修 · 交付校验</text>
+    <text class="muted" x="733" y="430">审片 · 局部编辑 · 校验</text>
   </g>
   <path class="arrow" d="M870 235H909"/>
   <path class="arrow" d="M870 398H909"/>
