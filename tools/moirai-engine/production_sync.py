@@ -72,7 +72,16 @@ def probe_offsets(candidates):
     if len(candidates) < 3:
         return []
     indices = sorted({round(i * (len(candidates)-1) / 4) for i in range(5)})
-    return [(i, 150000) for i in indices]
+    offsets=[(i,150000) for i in indices]
+    # In a short opening burst the last line may start before the midpoint.
+    # Probe the middle as well, since the tail often contains a silent hold.
+    last,_,length,_=candidates[-1]
+    if len(indices)<5 and length>=1700000 and last-candidates[0][0] < .45*(last+length):
+        middle=max(850000,length//2-350000)
+        offsets.append((indices[-1],middle))
+        if len(offsets)<5 and length-850000>=middle+700000:
+            offsets.append((indices[-1],length-850000))
+    return offsets
 
 
 def anchors(bundle, doc):

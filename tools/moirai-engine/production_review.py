@@ -1,10 +1,8 @@
 """Materialize image evidence through the same local library as the editor."""
-import json, base64, time, urllib.request, urllib.error, re
+import os, json, base64, time, urllib.request, urllib.error, re
 from pathlib import Path
-from cut_io import key_of,call,HZ
-from work_batch import packet,existing
+from cut_io import key_of,HZ
 from scan_audio import dump,digest,ff,probe
-from library_link import sync
 from production_resilience import retry
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -17,7 +15,10 @@ def api(lib,route,body=None,method=None):
 
 def _request(lib,route,body,method):
     if not re.fullmatch(r'[a-zA-Z0-9_/-]+',route):raise ValueError('无效的本机接口')
-    req=urllib.request.Request('http://127.0.0.1:3048/api/footage/'+route,
+    origin=os.environ.get('OPENCUT_BASE_URL','http://127.0.0.1:3048')
+    if not re.fullmatch(r'http://(?:localhost|127[.]0[.]0[.]1):[0-9]{1,5}',origin):
+        raise ValueError('需要本机 Moirai 地址')
+    req=urllib.request.Request(origin+'/api/footage/'+route,
         data=json.dumps(body).encode() if body is not None else None,method=method,
         headers={'x-requested-with':'moirai-footage','x-footage-library':lib,'Content-Type':'application/json'})
     try:
@@ -51,7 +52,7 @@ def unsuitable(mark,action,evidence):
 
 
 def near_copy(left,right):
-    # Same timeline and three views per card. Ignore flat frames and compare RGB,
+    # Same timeline and matching views per card. Ignore flat frames and compare RGB,
     # not file names, to distinguish transcodes from different shots of one setup.
     return (len(left)==len(right) and bool(left) and
             all(len(a)==len(b)>0 and max(a)-min(a)>24 and
@@ -90,15 +91,16 @@ def remove_proxies(c,w,rows):
             continue
         known=[]
         for cut in sorted(group,key=quality,reverse=True):
-            # One small sample at each of the three recorded times.
+            # One small sample per recorded time.
             frames=[]
             for a in cut:
                 card=w/'cards'/(a['row']['id']+'.jpg')
-                rgb=ff('-i',card,'-vf','scale=72:32:flags=area,format=rgb24','-frames:v','1','-f','rawvideo','-')
-                if len(rgb)!=72*32*3:
+                width=24*len(a['row']['sampleTicks'])
+                rgb=ff('-i',card,'-vf',f'scale={width}:32:flags=area,format=rgb24','-frames:v','1','-f','rawvideo','-')
+                if len(rgb)!=width*32*3:
                     raise ValueError('画面比对取样失败')
-                frames.extend(b''.join(rgb[j+x:j+x+72] for j in range(0,len(rgb),216))
-                              for x in (0,72,144))
+                frames.extend(b''.join(rgb[j+x:j+x+72] for j in range(0,len(rgb),width*3))
+                              for x in range(0,width*3,72))
             original=next((file(prev) for prev,pics in known
                            if comparable_windows(prev,cut) and near_copy(frames,pics)),None)
             if original is None:
@@ -113,6 +115,7 @@ def remove_proxies(c,w,rows):
 def parse(c,w):
     q=read(w/'queue.json')
     if q['libraryId']!=c['libraryId']:raise ValueError('素材库已变化')
+    if q.get('workflow')!=1:raise ValueError('旧版批次仅供回查。请使用当前素材库重新扫描')
     rows=q['pending']
     result=[]
     marks=quality_marks(w,len(rows)) if c.get('qualityRequired') else None
@@ -122,16 +125,31 @@ def parse(c,w):
         if (not group or page['page']!=i or page['fingerprint']!=key_of(group) or
             page['cards']!=[r['id'] for r in group] or digest(w/'review'/f'{i:02}.jpg')!=page['sha256']):
             raise ValueError('证据图页不匹配 '+str(i))
-        values=read(w/'answers'/f'{i:02}.json')
+        answer=w/'answers'/f'{i:02}.json'
+        if answer.is_symlink() or not answer.is_file():raise ValueError(f'缺少有效的第 {i} 页回执')
+        values=read(answer)
         for j,(r,v) in enumerate(zip(group,values,strict=True),1):
-            code,confidence,frame,action,framing,visible,reason=v
+            loc=f'{i:02}-{j:02}'
+            if not isinstance(v,list) or len(v)!=3:
+                raise ValueError(loc+' 需要 [商品代号,置信度,素材库观察或 null]')
+            code,confidence,new=v
+            if r.get('semantic'):
+                if new is not None:raise ValueError(loc+' 请复用素材库已有理解')
+                reading=r['semantic']['reading']
+            elif isinstance(new,dict):
+                reading=dict(new,id=loc,tags=new.get('tags',[]))
+            else:raise ValueError(loc+' 缺少素材库观察')
+            if not isinstance(reading,dict) or not {'frame','action','camera','text','evidence'}<=reading.keys():
+                raise ValueError(loc+' 素材库观察字段不完整')
+            frame,action,framing,visible,reason=(reading[k] for k in ('frame','action','camera','text','evidence'))
+            if r.get('releaseId') and code!=(c['sku'] if r.get('productId') else '-'):
+                raise ValueError(loc+' 已发布镜头的商品绑定不可改写')
             if (code not in [*c['products'],'-','?'] or type(confidence)!=int or not 0<=confidence<=100 or
-                type(frame)!=int or not 1<=frame<=3 or not isinstance(visible,str) or
+                type(frame)!=int or not 1<=frame<=len(r['sampleTicks']) or not isinstance(visible,str) or
                 not all(isinstance(s,str) and s.strip() and len(s)<=260 for s in [action,framing,reason]) or
                 q['files'][r['file']]!=r['originalSha256'] or not re.fullmatch('[a-f0-9]{64}',r['id']) or
                 digest(w/'cards'/(r['id']+'.jpg'))!=r['cardSha256']):
                 raise ValueError(f'回执字段或证据异常 {i}-{j}')
-            loc=f'{i:02}-{j:02}'
             eligible=confidence>=max(95,c.get('threshold',95)) and code!='?' and loc not in c.get('exclude',[])
             if any(k in action+visible+reason for k in c.get('reviewTerms',[])):eligible=False
             if marks is not None:
@@ -139,8 +157,8 @@ def parse(c,w):
                 if problem:
                     eligible=False
                     skipped[loc]=problem
-            rid=key_of(['work-intake-v1',r['id'],r['cardSha256']])
-            result.append(dict(loc=loc,row=r,receiptId=rid,atTicks=r['sampleTicks'][frame-1],code=code,
+            rid=r['id']
+            result.append(dict(loc=loc,row=r,reading=reading,receiptId=rid,atTicks=r['sampleTicks'][frame-1],code=code,
                 confidence=confidence,frame=frame,action=action,framing=framing,text=visible,evidence=reason,eligible=eligible))
     if len(rows)!=len(result) or not rows:raise ValueError('缺少看图结果')
     if marks is not None:
@@ -149,26 +167,6 @@ def parse(c,w):
         dump(w/'content-exclusions.json',skipped)
     dump(w/'evidence.json',result)
     return result
-
-def attach(c,w,rows):
-    lib=c['libraryId']
-    ids={r['source']['receiptId'] for r in existing(lib) if r.get('reading')}
-    folder=w/'cards'
-    pending=[]
-    for a in rows:
-        if a['receiptId'] in ids:continue
-        r=a['row']
-        role='展示' if a['eligible'] and a['code']!='-' else '过程'
-        dump(folder/(r['id']+'.json'),dict(id=r['id'],cardSha256=r['cardSha256'],label=a['action'],framing=a['framing'],
-             reading=dict(action=a['action'],frame=a['frame'],text=a['text'],role=role,intent=a['evidence'],terms=[a['framing'],a['action']])))
-        pending.append(packet(folder,r))
-        if len(pending)==4:
-            call('intake',pending,lib)
-            pending=[]
-    if pending:call('intake',pending,lib)
-    files={a['row']['file']:a['row']['originalSha256'] for a in rows}
-    result=sync(lib,c['folder'],files)
-    dump(w/'managed.json',result)
 
 def products(c,w,rows,state):
     lib=c['libraryId']
@@ -202,75 +200,43 @@ def binding(a,s,pins):
 def publish(c,w,rows,required):
     if c.get('authorizeLocalLibrary') is not True:raise ValueError('未授权本机素材审核')
     lib=c['libraryId']
-    attach(c,w,rows)
+    from production_catalog import approved, confirm_inputs
+    from production_preflight import intact
+    pins=read(w/'products.json')
     state=api(lib,'state')
-    pins=products(c,w,rows,state)
-    shots={s['analysisRunId']:s for s in state['shots']}
-    src={s['id']:s['sha256']for s in state['sources']}
+    shots={s['id']:s for s in state['shots']}
+    src={s['id']:s['sha256'] for s in state['sources']}
     audit=w/'bindings'
     audit.mkdir(exist_ok=True)
-    catalog={}
-    offset=0
-    while True:
-        from script_cut import tool
-        batch=retry('catalog',lambda:tool('catalog',libraryId=lib,publishedOnly=True,limit=100,offset=offset),w)['items']
-        for entry in batch:catalog[entry['id']]=entry
-        if len(batch)<100:break
-        offset+=100
     selected={}
     blocked=[]
-    for a in sorted(rows,key=lambda x:x['loc'] not in required):
-        rid=a['receiptId']
-        if not a['eligible']:continue
-        s=shots[rid]
-        if src[s['sourceId']]!=a['row']['originalSha256']:raise ValueError('原片已变化')
-        p=audit/(rid+'.json')
-        send=a['loc'] in required
-        body=binding(a,s,pins)
-        if c.get('cold') and c.get('vertical'):
-            body['recipe']=dict(s['recipe'],cropMode='vertical')
-        signature=key_of([a,body['skuReview'],s['id']])
+    wanted={a['loc']:a for a in rows if a['eligible'] and a['loc'] in required}
+    confirm_inputs(lib,wanted.values(),pins[c['sku']])
+    for loc,a in wanted.items():
+        row=a['row']
+        s=shots[row['shotId']]
+        if (src[s['sourceId']]!=row['originalSha256'] or s['startTicks']!=row['originalStartTicks']
+                or s['endTicks']!=row['originalEndTicks']):
+            raise ValueError('原片或分镜边界已变化 '+loc)
+        p=audit/(row['id']+'.json')
         prior=read(p) if p.exists() else {}
-        if not prior and c.get('reuseDirectory'):
-            old=Path(c['reuseDirectory']).expanduser().resolve()/'bindings'/p.name
-            if old.is_file()and not old.is_symlink():
-                receipt=read(old)
-                if receipt.get('signature')==signature and receipt.get('id')==s['id']:
-                    prior=receipt
-                    dump(p,prior)
-        owned=prior.get('signature')==signature and prior.get('revision')==s['revision']
-        if s['revision']==1 and s['status']=='draft' and not s['labelsConfirmed']:
-            route='shots/'+s['id']
-            if send:
-                # Keep the source interval. The native planner trims around the observed action.
-                s=api(lib,route+'/confirm',body)
-            else:s=api(lib,route,body,'PATCH')
-            dump(p,dict(signature=signature,revision=s['revision'],id=s['id'],status=s['status']))
-        elif owned and send and s['status']=='draft':
-            del body['skuReview']
-            s=api(lib,'shots/'+s['id']+'/confirm',body)
-            dump(p,dict(signature=signature,revision=s['revision'],id=s['id'],status=s['status']))
-        elif prior.get('signature')==signature and s['status']=='published' and s['labelsConfirmed']:
-            entry=catalog[s['id']]
-            review=entry['actionInfo']['review']
-            if not review or any(review.get(k)!=v for k,v in body['skuReview'].items()):
-                blocked.append(a['loc'])
+        if row.get('releaseId'):
+            if (s['status']!='published' or s['revision']!=row['shotRevision']
+                    or s['publishedRelease']['id']!=row['releaseId']):
+                blocked.append(loc)
                 continue
-            if (review['start'],review['end'])!=(s['startTicks'],s['endTicks']):
-                # Repair only a just-published local take snapped by an older worker.
-                if (not send or prior.get('status')!='rendering' or prior.get('revision')!=review['revision']
-                    or s['revision']!=review['revision']+2 or s['description']!=body['description']
-                    or s['name']!=body['name']):
-                    blocked.append(a['loc'])
-                    continue
-                del body['skuReview']
-                body.update(startTicks=review['start'],endTicks=review['end'])
-                s=api(lib,'shots/'+s['id']+'/confirm',body)
-                dump(p,dict(signature=signature,revision=s['revision'],id=s['id'],status=s['status']))
-        elif not owned and not (prior.get('signature')==signature and s['status'] in ('publishing','rendering') and s['labelsConfirmed']):
-            blocked.append(a['loc'])
+        elif s['revision']==row['shotRevision']==1 and s['status']=='draft' and not s['labelsConfirmed']:
+            body=binding(a,s,pins)
+            if c.get('cold') and c.get('vertical'):
+                body['recipe']=dict(s['recipe'],cropMode='vertical')
+            s=api(lib,'shots/'+s['id']+'/confirm',body)
+            dump(p,dict(id=s['id'],revision=s['revision'],status=s['status']))
+        elif not (prior.get('id')==s['id'] and prior.get('revision')==row['shotRevision']+1
+                  and (intact(s,prior) or (s['status'] in ('rendering','publishing')
+                       and s['labelsConfirmed'] and s['revision']<=row['shotRevision']+2))):
+            blocked.append(loc)
             continue
-        if send:selected[a['loc']]=s['id']
+        selected[loc]=s['id']
     dump(w/'review-needed.json',dict(lowOrAmbiguous=[a for a in rows if not a['eligible']],protected=blocked))
     if set(required)!=set(selected):raise ValueError('需要更换已编辑或不符合条件的素材 '+str(set(required)-set(selected)))
     deadline=time.monotonic()+1800
@@ -283,5 +249,6 @@ def publish(c,w,rows,required):
         print('等待本机渲染',len(waiting),flush=True)
         time.sleep(4)
     items={loc:current[i] for loc,i in selected.items()}
+    approved(lib,wanted,pins[c['sku']],items)
     dump(w/'published.json',items)
     return pins,items

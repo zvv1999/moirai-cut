@@ -77,14 +77,13 @@ def start(folder, reference):
         raise ValueError('请单独选择素材目录')
     parent.mkdir(mode=0o700,parents=True,exist_ok=True)
     w=Path(tempfile.mkdtemp(prefix='batch-',dir=parent))
-    shortest, longest = reference_lengths(draft, main)
     config=dict(directory=str(w),folder=str(root),libraryId=lib,products={},
-                longestTicks=longest,shortestTicks=shortest,deferReview=True)
+                deferReview=True)
     intake=retry('sample',lambda:collect(config,w),w)
     canvas=draft.get('canvas_config',{})
     portrait=canvas.get('ratio')=='9:16' or (canvas.get('width',0) and
                 abs(canvas.get('height',0)/canvas['width']-16/9)<.01)
-    evidence=dict(coldRevision=COLD,cutReview=True,vertical=bool(portrait),folder=str(root),reference=str(ref),referenceDigest=key_of(draft),
+    evidence=dict(libraryWorkflow=1,coldRevision=COLD,cutReview=True,vertical=bool(portrait),folder=str(root),reference=str(ref),referenceDigest=key_of(draft),
                   track=main,libraryId=lib,observed=shots)
     from production_board import min_chars
     from production_preflight import resolve
@@ -169,11 +168,11 @@ def build(evidence, idea, w):
         check_story('reference',fixed)
         check_story('script',fresh)
         extra=dict(commercialBrief=check_brief(idea),screenRevision=evidence['screenRevision'])
-    return dict(**extra,directory=str(w),folder=evidence['folder'],references=[ref],libraryId=evidence['libraryId'],
+    return dict(**extra,libraryWorkflow=evidence.get('libraryWorkflow'),directory=str(w),folder=evidence['folder'],references=[ref],libraryId=evidence['libraryId'],
                 templateIndex=0,scope=identifier,sku='A',name=subject+' '+identifier,authorizeLocalLibrary=True,
                 products={'A':dict(alias=subject,appearance=text(profile['appearance'] if profile else idea['appearance']))},
                 style=dict(font='PingFang SC',size=52,y=510,color='#FFF8E8'),
-                cold=True,reviewCuts=True,qualityRequired=True,reuseDirectory=evidence.get('reuseDirectory',str(w)),vertical=evidence['vertical'],narration='local-stock',audioMap={},locks=[i for i in (1,3,5)if i<=count],
+                cold=True,reviewCuts=True,qualityRequired=True,vertical=evidence['vertical'],narration='local-stock',audioMap={},locks=[i for i in (1,3,5)if i<=count],
                 **({'cutReview':True} if evidence.get('cutReview') else {}),
                 fixedLines=fixed,queries=queries,nextQueries=next_queries,
                 captions=fresh,target=dict(sku=subject,script=script,seconds=target_seconds))
@@ -195,7 +194,9 @@ def submit_locked(w,order_type,planning):
     check_fixed(w,evidence)
     config=build(evidence,read(w/'idea.json'),w)
     job=w/'工单.json'
-    if job.exists() and read(job)!=config and (w/'published.json').exists():
+    previous=read(job) if job.exists() else None
+    if previous:previous.pop('reuseDirectory',None)
+    if previous and previous!=config and (w/'published.json').exists():
         raise ValueError('已入库任务不能改写，须另建批次')
     dump(job,config)
     return order_type(config).run(planning=planning)

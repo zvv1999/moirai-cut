@@ -36,7 +36,11 @@ def retry(stage, operation, work=None, *, delays=(1, 3, 8, 12)):
         try:
             return operation()
         except Exception as error:
-            if attempt == len(delays) or not transient(error):
+            # The editor can time out before its first project read. Retry that
+            # startup once, with deliver_once rechecking both pinned revisions.
+            reload_editor=(stage=='deliver' and attempt==0 and isinstance(error,ValueError)
+                           and '编辑器未能加载指定工程' in str(error))
+            if attempt == len(delays) or not (reload_editor or transient(error)):
                 raise
             event = dict(stage=stage, retry=attempt+1, wait=delays[attempt],
                          reason=type(error).__name__, time=time.time())

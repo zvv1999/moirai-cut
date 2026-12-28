@@ -56,6 +56,10 @@ class DeliveryTiming(unittest.TestCase):
         self.assertEqual(consensus([(0,430),(RATE*5,431),(RATE*10,432)],11),431)
 
 class ShortTimelineProbes(unittest.TestCase):
+    def test_short_intro_preserves_an_independent_tail_probe(self):
+        cues=[(0,0,1200000,'a'),(1200000,0,800000,'b'),(2000000,0,3500000,'c')]
+        self.assertEqual(probe_offsets(cues),[(0,150000),(1,150000),(2,150000),(2,1400000),(2,2650000)])
+
     def test_two_long_cues_use_disjoint_windows_with_safe_margins(self):
         cues = [(0, 30000, 2400000, 'a'), (2400000, 0, 4333333, 'b')]
         offsets = probe_offsets(cues)

@@ -1,6 +1,7 @@
 """Rank only reviewed takes, then submit the corresponding released takes to Moirai."""
 from cut_io import HZ,key_of
 from scan_audio import dump
+from production_catalog import rank
 
 def match(c,rows,slots,mode,base=None):
     used=set()
@@ -27,7 +28,7 @@ def match(c,rows,slots,mode,base=None):
             action=a['action']
             words=action+' '+a['evidence']+' '+a['text']
             if any(term in words for term in cue.get('avoid',[])):continue
-            score=max([0]+[max(1,30-j)+(22 if term in action else 0)for j,term in enumerate(cue['any']) if term in words])
+            score=s['catalogScores'].get(r['shotId'],0)
             if not score:continue
             score+=sum(9 for t in cue.get('prefer',[]) if t in words)+a['confidence']-95
             if a['frame']==2:score+=2
@@ -55,6 +56,7 @@ def arrange(c,w,rows,doc,script):
             b=ticks(span['start']+span['duration'])
             slots.append(dict(key=f'shot-{i+1}',startTicks=a,durationTicks=b-a,cue=cue))
         planned['reference']=slots
+        rank(c,w,rows,slots,'catalog-reference.json')
         picks['reference']=match(c,rows,slots,'reference')
         if 'variation' in modes:
             planned['variation']=slots
@@ -64,6 +66,9 @@ def arrange(c,w,rows,doc,script):
         for shot,cue,text in zip(script['shots'],c['scriptCues'],c['captions'],strict=True):
             s2.append(dict(key=shot['key'],startTicks=shot['startTicks'],durationTicks=shot['durationTicks'],caption=text,cue=cue))
         planned['script']=s2
+        rank(c,w,rows,s2,'catalog-script.json')
         picks['script']=match(c,rows,s2,'script')
+    for group in planned.values():
+        for s in group:s.pop('catalogScores',None)
     dump(w/'picks.json',picks)
     return planned,picks

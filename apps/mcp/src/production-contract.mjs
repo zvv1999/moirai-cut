@@ -1,6 +1,6 @@
 // Only infrastructure-owned fields are adapted. Project names, media paths,
 // prompts, captions and user-supplied evidence must round-trip unchanged.
-export const release = "0.12.2";
+export const release = "0.13.0";
 
 export const recipes = {
  "product-photo": ["gpt-image-kits/phone-ugc-v1.svs","商品实拍图"],

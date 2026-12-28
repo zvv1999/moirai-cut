@@ -9,6 +9,7 @@ from production_verify import check,collect_files
 from production_layers import from_project,from_voice
 from production_match import arrange
 from production_review import read,parse,publish
+from production_catalog import persist
 from reference_io import read_project
 from production_resilience import retry, finish_revision
 from production_version import APP, COLD
@@ -224,11 +225,11 @@ class Order:
             if not re.fullmatch('[A-Za-z0-9_-]{1,48}',name) or spec.get('illustrationOnly') is not True or spec.get('claim'):
                 raise ValueError('合成镜头只能作为说明性辅助镜头')
             cfg=dict(self.c,directory=spec['directory'],folder=spec['folder'],exclude=[],reviewTerms=[],illustrations={})
-            cfg.pop('reuseDirectory',None)
             order=Order(cfg)
             readings=order.record_visuals()
             if len(readings)!=1 or readings[0]['code']!='-' or readings[0]['row']['originalSha256']!=spec['sha256']:
                 raise ValueError('补镜需要单独画面回执、来源摘要和中性判定')
+            persist(cfg,order.w,readings,read(self.w/'products.json'))
             record=readings[0]
             record.update(loc='aux-'+name,illustration=name)
             record['action']='情境示意 · '+record['action']
@@ -239,7 +240,15 @@ class Order:
     def run(self,planning=False):
         c,w=self.c,self.w
         if retry('runtime',lambda:tool('runtime'),w)['version']!=APP:raise ValueError('应用与制作工具不匹配')
+        if not c.get('cold'):
+            from production_preflight import check_fixed
+            saved=read(w/'library-plan.json')
+            if any(saved[k]!=c[k] for k in ('libraryId','folder','products','sku')):
+                raise ValueError('素材库、目录或商品已变化，请重新扫描')
+            check_fixed(w,saved)
+            c.update(qualityRequired=True,libraryWorkflow=1)
         rows=self.record_visuals()
+        persist(c,w,rows)
         doc,plan,rule=self.learn(rows)
         extra,groups=self.supplements()
         if c.get('cold'):
@@ -292,11 +301,15 @@ class Order:
 
 def main():
     os.umask(0o077)
+    if len(sys.argv)==3 and sys.argv[1] in ('library','understand'):
+        from production_intake import library_only
+        print(json.dumps(library_only(*sys.argv[1:]),ensure_ascii=False))
+        return
     if sys.argv[1:2] in (['start'],['finish'],['storyboard']):
         from production_cold import main as cold
         return cold(sys.argv[1:],Order)
     if sys.argv[1:]==['schema']:
-        print(json.dumps(dict(version=APP,coldVersion=6,coldRevision=COLD,commands=['scan','run','start','storyboard','finish'],required=['directory','libraryId','folder','products','sku','name','authorizeLocalLibrary','scope','style'],modes=['reference','variation','script'],fixed=['references','templateIndex','cues','audioMap'],variation=['locks'],script=['policyPin or references + templateIndex','target','captions','voice','voiceExpiry','voiceAuthorization','scriptCues'],optional=['reuseDirectory','recheck','reviewTerms','exclude','illustrations'],
+        print(json.dumps(dict(version=APP,coldVersion=6,coldRevision=COLD,libraryWorkflow=1,commands=['library','understand','scan','run','start','storyboard','finish'],required=['directory','libraryId','folder','products','sku','name','authorizeLocalLibrary','scope','style'],modes=['reference','variation','script'],fixed=['references','templateIndex','cues','audioMap'],variation=['locks'],script=['policyPin or references + templateIndex','target','captions','voice','voiceExpiry','voiceAuthorization','scriptCues'],optional=['reviewTerms','exclude','illustrations'],
             reference=['path','style','phases'],product=['alias','appearance'],cue=['any','prefer','avoid','neutral'],voice=['config','folder'],unit='120000 ticks/sec'),ensure_ascii=False))
         return
     if len(sys.argv)!=3 or sys.argv[1] not in ('scan','run'):raise ValueError('production scan|run 工单.json 或 production schema')

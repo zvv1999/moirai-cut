@@ -64,7 +64,7 @@ def selected_frames(w,source,slots,picks,board):
                                            originalStartTicks=a,originalEndTicks=b),cards)
                 row['cut']=groups[ref]['id']
         sequence=list(groups.values())
-        prepare(root,sequence)
+        prepare(root,sequence,cut_review=True)
         sequence_ids={v['id']:i for i,v in enumerate(sequence,1)}
         for rows in board.values():
             for row in rows:row['cut']=sequence_ids[row['cut']]

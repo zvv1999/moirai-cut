@@ -94,7 +94,7 @@ pub(super) struct Segment {
     pub(super) start_ticks: i64,
     pub(super) end_ticks: i64,
     change: Option<f64>,
-    shot_id: Option<String>,
+    pub(super) shot_id: Option<String>,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -241,9 +241,9 @@ pub(super) fn saved(db: &Connection, s: &Source) -> Result<Option<Index>> {
 async fn runtime() -> Json<Value> {
     let ready = require_engine().is_ok();
     Json(json!({
-        "product":"Moirai", "version":"0.12.2", "protocol":"moirai.production@1",
+        "product":"Moirai", "version":"0.13.0", "protocol":"moirai.production@1",
         "project":"moirai", "ticksPerSecond":120000, "transcript":"moirai.transcript@1",
-        "advancedBreakdown":ready, "speechEstimate":ready,
+        "libraryWorkflow":1, "advancedBreakdown":ready, "speechEstimate":ready,
         "mode":if crate::edge::coordinator() {"team"} else {"local"}
     }))
 }

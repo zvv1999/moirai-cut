@@ -53,6 +53,17 @@ class Recovery(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.work=Path(self.tmp.name)
 
+    def test_editor_load_timeout_retries_delivery_only_once(self):
+        attempts=[]
+        def render():
+            attempts.append(1)
+            raise ValueError('视频处理失败: 编辑器未能加载指定工程')
+        for stage,expected in [('deliver',2),('assemble',1)]:
+            attempts.clear()
+            with self.assertRaisesRegex(ValueError,'未能加载指定工程'):
+                retry(stage,render,self.work,delays=(0,0,0))
+            self.assertEqual(len(attempts),expected)
+
     def test_retry_exhaustion_preserves_error_and_logs_attempts(self):
         count=[]
         def job():

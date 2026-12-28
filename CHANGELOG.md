@@ -4,6 +4,20 @@ All notable Moirai Cut changes are documented here. The repository is in develop
 preview and follows semantic versioning for public release artifacts; project
 schema and Agent surfaces may still change with migration notes.
 
+## 0.13.0 — 2026-12-28
+
+- Share shot boundaries, four-frame observations and catalog results across
+  the library, moirai-audible 6.6.0 and automatic editing. Import a folder
+  independently or start an edit with a folder and a reference project.
+- Keep SKU evidence and time-range reviews separate from visual observations.
+  Check revisions before reuse and preserve manually edited shots.
+- Check the selected release IDs against packaged media and measure the timing
+  of narration against the exported tracks. Preserve reviews when resuming a cut.
+- Upgrade the app and Skill together. Keep older batch directories for reference
+  and start new edits from the source folder.
+- Explore the updated README with an eight-second camera sample, a shot search
+  walkthrough, a Coding Video example and a timeline architecture diagram.
+
 ## 0.12.2 — 2026-12-27
 
 - Connect source media, reviewed shot ranges, SKU evidence, reusable editing

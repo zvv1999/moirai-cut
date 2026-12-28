@@ -1,8 +1,8 @@
-# Moirai 0.12.2 双输入 6.5.2 本机复现
+# Moirai 0.13.0 双输入 6.6.0 本机复现
 
 使用干净的本地检出。工作区根目录需要 Node 24、Bun、Rust/Cargo、macOS SDK、Swift、Python 3.11 或更高版本及普通话系统发音人。视频工具使用配对的 FFmpeg 和 ffprobe，本次测试环境为 9.0.2。7.0 实测有多音轨文件导出帧数不一致的问题，复现推荐使用 9.0.2。应用优先从用户目录下的 .local/share/moirai-cut/bin 读取它们，也可设置 MOIRAI_MEDIA_BIN 指向二者所在目录。首次获取锁定依赖需要本机缓存或网络。
 
-构建需要固定版本的[底层组件源码](https://github.com/hypit-ai/hypit/tree/11ddf34c5a5f20cc17e82e9277fc879d2c371fd3)。从 Moirai 仓库根目录执行以下命令，在临时目录检出源码。若已有随开发包交付的归档，也可直接把 PIN 设为归档的绝对路径，脚本会核对 SHA-256（8d0d68606b97c3e984d3a8aa4012b9ad410ccb9e53720579de7680b6ce3afca7）。OUT 必须指向新目录。可选的第三个参数是应用图标。
+构建需要[固定版本的底层组件源码](source.lock.json)。从 Moirai 仓库根目录执行以下命令，在临时目录检出源码。若已有随开发包交付的归档，也可直接把 PIN 设为归档的绝对路径，脚本会核对 SHA-256（8d0d68606b97c3e984d3a8aa4012b9ad410ccb9e53720579de7680b6ce3afca7）。OUT 必须指向新目录。可选的第三个参数是应用图标。
 
 构建脚本在隔离目录中按 npm 锁文件安装依赖，核对浏览器采集、本地渲染、媒体处理及编辑器组件依赖的 Puppeteer、sharp 和 Vite 版本，再为应用内副本生成清单及摘要。原始检出和本机安装目录保持不变。
 
@@ -10,8 +10,10 @@
 BUILD="$(mktemp -d)"
 PIN="$BUILD/engine"
 OUT="$BUILD/Moirai"
-git clone --filter=blob:none --no-checkout https://github.com/hypit-ai/hypit.git "$PIN"
-git -C "$PIN" checkout --detach 11ddf34c5a5f20cc17e82e9277fc879d2c371fd3
+REPO_URL="$(node -p "require('./tools/moirai-engine/source.lock.json').repository")"
+REVISION="$(node -p "require('./tools/moirai-engine/source.lock.json').commit")"
+git clone --filter=blob:none --no-checkout "$REPO_URL" "$PIN"
+git -C "$PIN" checkout --detach "$REVISION"
 bun install --frozen-lockfile --ignore-scripts
 python3 -B -m unittest discover -s tools/moirai-engine/tests
 sh tools/moirai-engine/stage-mac.sh "$PIN" "$OUT"
@@ -30,6 +32,10 @@ release.json 记录与包内 CLI 一致的 coldRevision、导入器版本、运�
 
 两段旁白互不重叠且每段至少 2.4 秒时，程序分别检查每段的前部、中部和尾部。六处取样中至少四处能匹配，横跨片长的 45% 且偏移一致，才会自动校正固定延迟。只有时间戳会调整，原始导出和工程保留。无法判断时的 audioSync 状态为 inconclusive。
 
-原片取样先用工程主轨的原始切点计算最长和最短镜头。若平均切分会丢掉可用长镜，优先保留能覆盖长镜的连续区间，再分配可用的尾段。镜头区间变化后需重新看图，既有审核记录保持原样。
+**素材库与默认混剪共用同一组分镜。** 先按原路径关联文件，由素材库确定切点、生成带时间的原片证据和每镜四帧。Agent 把观察存回同一素材库。检索按文字命中和高相关语义排序，再检查商品、可用时长、画面遮挡和相似动作。换参考只改变所需节奏。锁定镜头缺少连续实拍时明确报告缺口。
 
-双输入会先检查色彩和素材修订。未配置色彩转换的 HDR 片段不会自动投入渲染。同库、同原片、同取样且归属明确的既有审核可按卡片复用，换页后仍核对证据。用户修改过的分镜会在选镜前排除。详见批次 preflight.json。
+同一原片、同一区间和相同分析版本可复用画面理解。商品归属与客观描述分开。只缺商品或时序复核时补这一项。完整命中后跳过原片看图，仍按本次入出点复核实际成片片段。被手工修改、已撤回或处理中分镜保留原记录。审批范围或商品版本冲突时停止自动使用。
+
+独立整理使用 `production library 原片目录` 和 `production understand 返回目录`。双输入直接使用 `production start 原片目录 参考工程`，由 Agent 接续 `storyboard`、实剪复核和 `finish`。两种入口均以 `moirai_inspect_source`、`moirai_semantic_queue`、`moirai_semantic_frames`、`moirai_semantic_save`、`moirai_semantic_report` 为准。查找和选镜统一使用 `moirai_catalog`。原片索引见 `library-sources.json`，理解版本见 `library-readings.json`，默认选镜依据见 `catalog-matches.json`。
+
+未配置色彩转换的 HDR 原片单列于 `media-exclusions.json`。素材筛选记录见 `preflight.json`。
