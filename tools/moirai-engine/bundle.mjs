@@ -18,7 +18,9 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
 import { buildResources } from "./resources.mjs";
-const commit = "11ddf34c5a5f20cc17e82e9277fc879d2c371fd3";
+const { commit } = JSON.parse(
+	readFileSync(new URL("./source.lock.json", import.meta.url), "utf8"),
+);
 const [input, modules, output] = process.argv.slice(2).map((v) => resolve(v));
 let source = input;
 if (statSync(input).isFile()) {

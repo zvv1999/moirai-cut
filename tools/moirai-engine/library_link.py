@@ -52,7 +52,7 @@ def preview(source, dest):
     subprocess.run(base+["-threads","3"]+common+["-vf","fps=24,"+scale]+out,check=True,timeout=3600,stdout=subprocess.DEVNULL)
     return False
 
-def attach(root,name,sha,library,prepare=True):
+def attach(root,name,sha,library,prepare=True,*,source_only=False):
     src = checked(root,name)
     nonce = secrets.token_hex(32)
     path = handoff()
@@ -61,7 +61,7 @@ def attach(root,name,sha,library,prepare=True):
     try:
         sparse=preview(src,proxy) if prepare else False
         with grant.open('x') as f:
-            json.dump(dict(path=str(src),sha256=sha,libraryId=library,relative=name,sparse=sparse),f)
+            json.dump(dict(path=str(src),sha256=sha,libraryId=library,relative=name,sparse=sparse,**({'sourceOnly':True} if source_only else {})),f)
         return call('attach',dict(ticket=nonce),library)
     finally:
         grant.unlink(missing_ok=True)

@@ -1,47 +1,111 @@
-![Moirai Cut · 一组素材，三种剪法。12 秒相机广告时间线展示复刻、锁镜替换和新脚本重排。分镜为 AI 生成的示意画面。](docs/brand/assets/moirai-cut-variants.webp)
+![Moirai Cut · 从素材库到可编辑工程。左侧选中拨盘特写，右侧用代码设置 90 帧的推近，下方显示它在主时间线上的位置。相机分镜为 AI 生成的示意画面。](docs/brand/assets/moirai-cut-library.webp)
 
 <div align="center">
-  <p><strong>Moirai Cut</strong> 是本地优先的开源视频编辑器。人与 Agent 共用一条时间线，成片可继续在剪映精修。</p>
+  <p><strong>Moirai Cut</strong> 是本地优先的开源视频编辑器。你和 Agent 从同一个素材库选镜，在同一条时间线上完成剪辑。</p>
   <p>
-    <a href="https://github.com/zvv1999/moirai-cut/releases/download/v0.12.2/Moirai-0.12.2-macOS-arm64-Skill-6.5.2.zip"><strong>下载 Mac 完整包 · Apple 芯片</strong></a>
-    &nbsp; · &nbsp; <a href="#快速开始">安装与使用</a>
-    &nbsp; · &nbsp; <a href="#coding-video-与局部编辑">Coding Video 与局部编辑</a>
-    &nbsp; · &nbsp; <a href="#系统架构">系统架构</a>
-    &nbsp; · &nbsp; <a href="#从源码启动">开发者指南</a>
+    <a href="https://github.com/zvv1999/moirai-cut/releases/download/v0.13.0/Moirai-0.13.0-macOS-arm64-Skill-6.6.0.zip"><strong>下载 Mac 版 · Apple 芯片</strong></a>
+    &nbsp; · &nbsp; <a href="#快速开始">快速开始</a>
+    &nbsp; · &nbsp; <a href="#智能素材拆解">拆解</a>
+    &nbsp; · &nbsp; <a href="#多模态素材库">素材库</a>
+    &nbsp; · &nbsp; <a href="#剪辑知识库">剪辑知识</a>
+    &nbsp; · &nbsp; <a href="#coding-video-与局部编辑">Coding Video</a>
+    &nbsp; · &nbsp; <a href="#可编辑视频工程">可编辑工程</a>
+    &nbsp; · &nbsp; <a href="#系统架构">架构与源码</a>
   </p>
 </div>
 
-## 本次更新
+[**v0.13.0 Public Preview**](https://github.com/zvv1999/moirai-cut/releases/tag/v0.13.0)　·　2026-12-28　·　[更新记录](CHANGELOG.md)　·　[与 v0.12.2 对比](https://github.com/zvv1999/moirai-cut/compare/v0.12.2...v0.13.0)
 
-[**v0.12.2 Public Preview**](https://github.com/zvv1999/moirai-cut/releases/tag/v0.12.2)　·　2026-12-27　·　[更新记录](CHANGELOG.md)　·　[与 v0.8.0 对比](https://github.com/zvv1999/moirai-cut/compare/v0.8.0...v0.12.2)
+**本次更新**　用 Skill 整理过的素材，可以直接在素材库里按动作和景别查找。换一份参考工程继续混剪，已有的画面理解会自动复用。
 
-给 Agent **一个原片目录和一份剪映参考工程**，就能启动三种剪法。每版交付一条有声 MP4 和一份可编辑剪映草稿。已审核的分镜与提炼出的规则保存在素材库里，下次换商品或换脚本时可以分别复用。
+## 智能素材拆解
 
-| 想做什么 | Moirai 怎么剪 | 适合怎么改 |
+> 从这段相机素材里找一段至少 3 秒的拨盘特写。告诉我在原片的哪个位置，为什么选它。
+
+![8 秒相机素材的切点位于第 2 秒和第 6 秒。检索拨盘特写命中中间 4 秒，四个取样时刻可见金属滚花和红色按钮。](docs/brand/assets/moirai-cut-breakdown.webp)
+
+[下载 8 秒示例原片](docs/brand/assets/moirai-camera.mp4)　·　AI 生成的静态分镜，无声。图中切点和取样时刻来自本次本机测试。
+
+Moirai 在第 **2 秒**和第 **6 秒**检测到切点。第 2 镜有 4 秒，四帧都能看清滚花和红色按钮。用「拨盘特写」加时长条件检索，就能直接定位到这段。要剪 3 秒，可以在这里另定入出点，原片和已存的 4 秒分镜保持不变。
+
+拆解时先探测画幅、帧率和音视频流，再按切点生成带原片时间的画面证据。已有转写会按区间关联台词。Agent 对照每镜的四帧记录主体、动作、场景、景别和可见文字，分别写下用途、替换条件与不能从画面推断的结论。
+
+## 多模态素材库
+
+**同一条分镜，三处都能用。** 在素材库里整理，交给 Skill 查找，或给出参考工程直接开剪。换一份脚本，已有的画面理解仍然有效。换了商品归属、可用区间或审核版本，Moirai 会核对变化的部分。
+
+打开本机素材库，在「分镜」里选定商品，再搜动作、景别或台词。打开结果就能回看原片对应的时间段，核对商品依据，调整可用范围。下次换脚本，已经核对过的镜头仍可直接检索。
+
+| 素材库 | 你可以做什么 | 下次能复用什么 |
 | --- | --- | --- |
-| **参考复刻** | 从参考主轨读出切点与镜长，用自有素材匹配每个镜位 | 保留原节奏，换成自己的商品和画面 |
-| **局部裂变** | 默认锁定复刻版中已有的第 1、3、5 镜，替换其余镜头 | 固定开场与核心卖点，测试不同展示方式 |
-| **品牌新脚本** | 按段落作用、时间占比和切速重写口播，重新选镜排时长 | 沿用同一风格，换 SKU、脚本或目标时长 |
+| **原片** | 按原路径引用外置盘文件，查看本机预览、切点和画面证据 | 按内容、取样区间和分析方法的版本复用结果，只补看缺失或变化的部分 |
+| **分镜** | 区分完整动作和可剪区间，拆分或合并片段，把相似动作归组 | 已确认的 SKU、业务标签、入出点、前后余量和已发布版本 |
+| **创作资产** | 从参考工程提炼剪辑规则，管理镜位模板、字幕样式与动效组件 | 换商品、换脚本或改时长时，分别指定要沿用的版本 |
+| **工程追溯** | 在「工程与反馈」查成片用过的镜头和规则，或从分镜反查引用工程 | 每次交付时的工程版本，以及按渠道和时间窗记录的反馈 |
 
-### 从素材到成片
+**商品归属和画面描述分开保存。**「拨盘特写」说明画面里有什么。具体属于哪款相机，要核对商品证据。目录名只用来辅助归类。自动识别会保存候选标签，保留你已经确认的结果。正式制作从已发布的分镜版本选材，弱相关结果只供查找线索。
 
-- **按 SKU 找镜头**　选定商品后，搜索「转动拨盘的特写」，可以回到对应的原片时间段，核对动作、景别、台词和商品依据。目录名不会自动当成商品身份。
-- **复用素材理解**　本机保留预览和审核记录，原片可以留在移动硬盘。内容、取样区间和审核依据一致时，只补看缺失或变化的部分。
-- **减少重复镜头和角标**　检查实际剪入区间内的相近画面、自带字幕、角标和片尾，优先选择干净镜头。可用素材不足时列出缺口，避免拿其他商品的镜头补位。
-- **让口播讲清商品价值**　按使用场景写旁白，逐镜核对可见卖点。字幕按发声位置拆分，每屏最多 12 个字符。交付前逐镜检查声音，拦截超过 1.5 秒的连续静音。
-- **保留精修空间**　在主时间线的「审片与编辑」里查看素材来源、修改参数、写批注和对比版本。剪映交付保留切点、变速、独立音轨和可编辑文字。
+<details>
+<summary><strong>用代码查找同一批镜头 · moirai_catalog</strong></summary>
 
-### Coding Video 与局部编辑
+在 Mac 上启动 Moirai 后，运行下面两条只读命令。第一条返回当前库的 `libraryId` 和商品列表，第二条列出可用的查询参数。
 
-同一支片子，首剪时可以用参数编排画面，精修时可以只改一个元素。
+```sh
+"$HOME/Moirai/moirai" moirai_library '{}'
+"$HOME/Moirai/moirai" moirai_catalog --schema
+```
 
-> 第二镜推近到拨盘，转动时放大到 110%，结束时回到原构图。只把这一镜的标题提前 6 帧，其他标题和旁白保持原位。
+把下方的 `LIB_ID` 和 `PRODUCT_ID` 分别替换为上一步的库 ID 和目标商品的 `products[].id`。这次只取时长至少 3 秒的已发布分镜，同组动作只留一个结果。
 
-- **按帧编排画面**　Agent 用 `moirai_material` 的 `visual.shots` 描述每个镜头。`points` 把原片的动作对准成片帧，`motion` 控制焦点、缩放与缓动。画面变速时，旁白可保持原速，字幕按实际发声时间高亮。
-- **单独改一个元素**　在主时间线选中标题，打开「审片与编辑 → 参数」，调整出现时间、文案、位置、字号、颜色或不透明度。只保存当前对象，其他实例不变。选中音频或视频还可单独调音量。
-- **让多个元素联动**　用「共享参数」统一一组标题的样式，或用「移动共享锚点」让标题和音效一起移位。保存前可查看影响范围。
+```sh
+"$HOME/Moirai/moirai" moirai_catalog '{
+  "libraryId": "LIB_ID",
+  "productId": "PRODUCT_ID",
+  "meaning": "拨盘特写",
+  "minSeconds": 3,
+  "distinct": true,
+  "publishedOnly": true
+}'
+```
 
-**哪些还能改字？** 用 `textTracks` 生成的原生文字可以逐字改。`visualTrack` 把带原声的无字画面和透明字幕放在不同轨道，字幕可整层移动。要修改已合成到画面里的文字或动效，需回到原配方重新渲染。导出到剪映后，保留为文字轨的内容仍能直接改字。
+从 `items[]` 读取 `sourceId`、`startTicks` 和 `endTicks`，时间值除以 `ticksPerSecond` 即为原片秒数。`semanticReason` 解释语义命中，`releaseId` 标识可用于制作的具体版本。若没有结果，先在「分镜」核对商品归属、可用时长和发布状态。
+
+</details>
+
+## 剪辑知识库
+
+参考工程保留原始时间线，模板保留镜位关系，规则解释每段为什么这样剪。需要保持切点时用模板，需要把节奏迁移到新脚本时用规则。字幕样式、动效组件和声音素材可以单独选版本。
+
+| 资产 | 保存什么 | 下次怎么用 |
+| --- | --- | --- |
+| 参考工程 | 可验证的轨道、镜头时长、字幕和声音位置 | 追溯某个切点或判断依据 |
+| 剪辑模板 | 镜位、顺序、入出点和锁定关系 | 沿用原结构，按镜号局部换片 |
+| 剪辑规则 | 段落作用、时间占比、切速、景别和声音偏好 | 脱离原工程，用新商品和新脚本重排 |
+
+例如，你可以在对话中要求调整已保存的规则。
+
+> 沿用上次的开场节奏，产品细节多留两秒，总长改成 20 秒。先展示哪些段落会变，确认后保存为新版，保留原规则。
+
+[查看剪辑知识的数据结构和调用方式](docs/moirai-knowledge.md)
+
+## Coding Video 与局部编辑
+
+以封面示意的第二镜为例。把选好的 3 秒拨盘特写绑定到输入名 `dial`，在 30 fps 的画面配方中给它 90 帧。下面是 `moirai_material` 的 `recipe.visual.shots[1]`，两处关键帧让画面从原构图平滑推近到 110%。
+
+```json
+{
+  "input": "dial",
+  "frames": 90,
+  "motion": [
+    { "at": 0, "zoom": 1 },
+    { "at": 1, "zoom": 1.1 }
+  ]
+}
+```
+
+把末尾的 `1.1` 改成 `1.2`，镜头仍然占 3 秒，推近幅度变为 20%。`motion` 还能指定焦点、锚点和缓动曲线。`points` 将原片的动作对准输出帧，画面变速时可以保持旁白原速。
+
+**从配方到工程。** 先用 `plan` 检查裁切和哪些图层仍可编辑，再用 `render` 生成素材，最后用 `bind` 绑定指定版本。输入名对应 `inputs` 里的媒体文件，和素材库的 `releaseId` 分别管理。完整参数可通过 `"$HOME/Moirai/moirai" moirai_material --schema` 查看。
 
 <details>
 <summary><strong>试一段 3 秒动效 · 只把第二项提前 6 帧</strong></summary>
@@ -62,27 +126,48 @@
 
 </details>
 
+## 可编辑视频工程
+
+> 把拨盘特写上的标题提前 6 帧。只改这个标题，画面、旁白和其他标题保持原位。
+
+在主时间线选中标题，打开「审片与编辑 → 参数」，可以改出现时间、文案、位置、字号、颜色和不透明度。选中音频或视频可单独调音量。需要批量调整时，用「共享参数」统一样式，或用「移动共享锚点」同步移动标题与音效，保存前能看到影响范围。
+
+| 写进工程的内容 | 后续可改的范围 |
+| --- | --- |
+| 原生文字 `textTracks` | 绑定为可复用的文字组件，放到时间线后可修改文案、样式和时间。导出时保留为剪映文字轨的内容仍能改字 |
+| 画面与透明字幕 `visualTrack` | 带原声的无字画面和透明字幕分别写入主轨与叠加轨，字幕层能单独移动 |
+| 已合成的画面或动效 | 可以移动、裁切整段。内部文字、动画或布局要回到原配方修改并重新渲染 |
+
+**每次保存都有对应的版本。** 编辑器和 Agent 读写同一个 `project.json`。如果有人先保存了改动，旧版本写入会被拒绝，Agent 需要重新读取工程。在「工程与反馈」中可以从一次交付追到用过的分镜和规则版本，后续修改素材库不会替换旧工程里的镜头。
+
 ## 系统架构
 
-![Moirai 架构图。Agent 组织素材理解与规则提炼，两路输入在素材库汇合。主工程支持按帧编排和局部编辑，导出视频和剪映草稿，并回写用镜与规则版本。](docs/brand/assets/moirai-cut-architecture.svg)
+![Moirai 系统架构。原片与参考工程进入素材库，Rust 服务管理分镜、SKU 证据与规则版本。代码编排后写入共享主工程，导出 MP4 和剪映草稿，实际用镜与交付记录回写素材库。](docs/brand/assets/moirai-cut-architecture.svg)
 
-**Agent 负责判断，Moirai 保存资产和工程。** `moirai-audible` 把看图、提炼规则、制作和复核串在一起。具备读图和本地命令权限的 Agent 都可以使用，支持子任务时可在同一会话并行看图。Skill 不要求指定模型，也不依赖系统 Vision。
+素材库页面与 Agent 共用 Rust 素材服务。通过 `moirai-audible` 工作时，当前 Agent 负责看图和解释剪辑意图，Moirai 保存证据、审核结果和工程。Skill 不绑定宿主或模型，也不依赖系统 Vision。
 
-### 工程、模板和规则分别保存
+### 跟着一条分镜读源码
 
-| 资产 | 保存什么 | 下次怎么用 |
+默认自动混剪与素材整理都从 [同一个原片入口](tools/moirai-engine/production_library.py) 读取分镜。原片按内容校验，分镜以 `shotId` 定位，理解以原片摘要、起止时间和方法版本复用。当前批次只补缺少的观察，再把结果回读核对。
+
+在分镜页搜索「拨盘特写」，或调用 `moirai_catalog`，都会进入 [catalog.rs](rust/crates/footage/src/service/understanding/catalog.rs)。页面用 `desk` 处理当前视图的候选集，工具从 `lookup` 进入，两者共用 `query` 完成检索和去重。默认混剪通过[同一检索接口](tools/moirai-engine/production_catalog.py)取得候选，再核对原片、商品、审核版本和可用时长。
+
+手动选镜可以「按选镜顺序建工程」。Agent 先用 `moirai_plan` 选镜，再用 `moirai_assemble` 组装。两者都通过 [`/api/production`](apps/web/src/app/api/production/route.ts) 调用 [`buildProductionDocument`](apps/web/src/server/production-document.mjs)，把选定的分镜写入主时间线。
+
+| 环节 | 关键数据与行为 | 源码入口 |
 | --- | --- | --- |
-| 参考工程 | 可验证的轨道、镜头时长、字幕和声音位置 | 追溯某个切点或判断依据 |
-| 剪辑模板 | 镜位、顺序、入出点和锁定关系 | 沿用原结构，按镜号局部换片 |
-| 剪辑规则 | 段落作用、时间占比、切速、景别和声音偏好 | 脱离原工程，用新商品和新脚本重排 |
+| 原片入库 | 原片内容摘要、时间区间和观察记录用于判断能否复用。有效回执关联到原片和分镜 | [原片管理](apps/web/src/footage/library.tsx) · [观察记录](rust/crates/footage/src/service/understanding/history.rs) · [关联入库](rust/crates/footage/src/service/understanding/managed.rs) |
+| 画面理解 | `moirai_semantic_queue` 返回缺口。取四帧、保存观察、回读报告后，分镜页与原片页都能查看依据 | [语义存储](rust/crates/footage/src/service/understanding/semantics.rs) · [时序与商品复核](rust/crates/footage/src/service/understanding/semantics/screening.rs) |
+| 分镜检索 | `moirai_catalog` 返回命中理由。自动混剪只选当前素材范围内的文字命中和高相关结果，正式制作核验 `releaseId` | [默认选镜](tools/moirai-engine/production_catalog.py) · [工作台](apps/web/src/footage/shot-desk.tsx) · [MCP 查询](apps/mcp/src/footage-tools.mjs) · [来源](rust/crates/footage/src/lineage.rs) |
+| 规则选镜 | `moirai_plan` 结合指定版本的规则、时长、商品和使用条件选镜，记录锁定镜头与素材缺口 | [剪辑规则](rust/crates/knowledge/src/) · [选镜](rust/crates/footage/src/service/production/runs/selection.rs) · [用镜记录](rust/crates/footage/src/service/production/runs/trace.rs) |
+| 代码编排 | 画面配方映射源帧和输出帧，组件保存设计参数和渲染版本，图层按类型绑定 | [素材加工](apps/mcp/src/material-operations.mjs) · [画面配方](apps/mcp/src/visual-track.mjs) · [组件版本](apps/mcp/src/timeline-results.mjs) · [分轨写入](apps/mcp/src/visual-binding.mjs) |
+| 工程装配 | 装配时核对分镜版本和媒体文件，保存时校验工程修订号和锁定片段 | [制作工具](apps/mcp/src/production-tools.mjs) · [工程读写](apps/mcp/src/project-file.mjs) · [绑定校验](apps/web/src/server/production-binding.ts) |
+| 精修交付 | `moirai_deliver` 从同一版工程导出 MP4 和剪映 ZIP，登记交付快照与兼容性提示 | [参数面板](apps/web/src/components/editor/studio/parameters.tsx) · [版本对比](apps/web/src/project/revision-diff.ts) · [交付登记](apps/web/src/app/api/production/delivery/route.ts) |
 
-例如，你可以在对话中要求调整已保存的规则。
+[素材库交互与数据约定](docs/moirai-library-flow.md) · [语义检索与证据](docs/moirai-semantic.md) · [从源码启动](#从源码启动)
 
-> 沿用上次的开场节奏，产品细节多留两秒，总长改成 20 秒。先展示哪些段落会变，确认后保存为新版，保留原规则。
-
-每次制作会记录引用的规则版本和实际用镜。回到素材库，可以从工程查到某一镜用了哪段原片，也可以从分镜查看被哪些工程采用。
-
-### 本机媒体引擎
+<details>
+<summary><strong>本机媒体引擎与交付检查</strong></summary>
 
 以下能力由 Moirai 的素材库、制作工具和主时间线按需调用。默认的双输入混剪可以直接使用实拍素材和系统旁白。
 
@@ -95,28 +180,19 @@
 | 制作与恢复 | 检查素材缺口和授权，记录任务进度，短暂断连时有限重试。可按需配置补镜、配音和授权音色 |
 | 交付与回查 | 核对画面、声音、字幕和媒体引用，登记交付快照。可对比草稿的轨道差异，按版本记录投放反馈 |
 
-音色克隆需有明确授权和相应的本机模型。生成式补镜需另配服务并确认使用条件。两者都不会在默认流程中自动启用。
+双输入混剪会检查相近画面、自带字幕和角标。自动生成的短字幕每屏最多 12 个字符，交付前检查连续静音。音色克隆需有明确授权和相应的本机模型。生成式补镜需另配服务并确认使用条件。两者都不会在默认流程中自动启用。
 
-<details>
-<summary><strong>查看模块分工与源码入口</strong></summary>
-
-| 模块 | 负责的内容 | 实现入口 |
-| --- | --- | --- |
-| Agent 与 Skill | 同会话取证、创意、规则微调、按批次恢复 | [Skill](tools/moirai-engine/moirai-audible/SKILL.md) · [双输入流程](tools/moirai-engine/production_cold.py) |
-| 素材库 | 原片、分镜、商品归属、审核与版本 | [管理界面](apps/web/src/footage/) · [素材服务](rust/crates/footage/src/service/understanding/) |
-| 剪辑知识 | 读取工程、提炼规则、按新目标排镜 | [数据设计](docs/moirai-knowledge.md) · [规则计算](rust/crates/knowledge/src/) |
-| 媒体处理 | 素材加工、图层合成与语音联动 | [素材加工](apps/mcp/src/material-operations.mjs) · [语音同步](apps/mcp/src/speech-sync.mjs) |
-| 编排与局部编辑 | 按帧映射、镜头运动、分轨写入与元素调整 | [画面配方](apps/mcp/src/visual-track.mjs) · [动效组件](apps/mcp/src/timeline-results.mjs) · [分轨写入](apps/mcp/src/visual-binding.mjs) · [参数面板](apps/web/src/components/editor/studio/parameters.tsx) |
-| 制作与审片 | 选镜、锁镜、主工程装配与人工精修 | [制作任务](rust/crates/footage/src/service/production/) · [工程装配](apps/web/src/app/api/production/route.ts) · [审片面板](apps/web/src/components/editor/studio/) |
-| 导出 | 交付回读、媒体引用校验、草稿还原 | [交付校验](tools/moirai-engine/production_verify.py) · [剪映导入器](tools/moirai-engine/import_draft.swift) |
+[语音同步](apps/mcp/src/speech-sync.mjs) · [双输入流程](tools/moirai-engine/production_cold.py) · [交付校验](tools/moirai-engine/production_verify.py) · [剪映导入器](tools/moirai-engine/import_draft.swift)
 
 </details>
 
 ## 快速开始
 
-[**下载 Mac 完整包（Apple 芯片，207 MiB）**](https://github.com/zvv1999/moirai-cut/releases/download/v0.12.2/Moirai-0.12.2-macOS-arm64-Skill-6.5.2.zip) · [中文安装说明](https://github.com/zvv1999/moirai-cut/releases/download/v0.12.2/INSTALL.zh-CN.md) · [仅下载 Skill](https://github.com/zvv1999/moirai-cut/releases/download/v0.12.2/moirai-audible.zip) · [SHA-256 校验表](https://github.com/zvv1999/moirai-cut/releases/download/v0.12.2/SHA256SUMS.txt)
+**升级提示**　请同时更新应用和 Skill。运行 `./moirai doctor` 确认 `libraryWorkflow` 为 `1`，再用 `./moirai production schema` 核对 `coldRevision` 为 `6.6.0`。旧批次可供回查，新制作请从原片目录开始。
 
-完整包已含 **Moirai Cut 0.12.2、moirai-audible 6.5.2 和剪映导入器 2.0.2**。首次安装选完整包，已有配套应用时可单独下载 Skill。
+[**下载 v0.13.0 完整包（Apple 芯片）**](https://github.com/zvv1999/moirai-cut/releases/download/v0.13.0/Moirai-0.13.0-macOS-arm64-Skill-6.6.0.zip) · [中文安装说明](https://github.com/zvv1999/moirai-cut/releases/download/v0.13.0/INSTALL.zh-CN.md) · [单独下载 Skill 6.6.0](https://github.com/zvv1999/moirai-cut/releases/download/v0.13.0/moirai-audible.zip) · [SHA-256 校验表](https://github.com/zvv1999/moirai-cut/releases/download/v0.13.0/SHA256SUMS.txt)
+
+完整包包含 **Moirai Cut 0.13.0、moirai-audible 6.6.0 和剪映导入器 2.0.2**。首次安装请下载完整包。开发者可按[本机构建说明](tools/moirai-engine/REPRODUCE.md)复现。
 
 完整包面向 **Apple 芯片 Mac**，最低构建目标为 macOS 14，实测系统为 macOS 26.7.3。
 应用使用本地临时签名，未经 Apple 公证。请先核对下载来源和 SHA-256，首次打开提示见安装说明。
@@ -129,31 +205,50 @@
    ```
 
 3. 双击 `~/Moirai/Moirai Cut.app`，从菜单栏打开[本机素材库](http://127.0.0.1:3048/footage)。
-4. 在蝉妈妈Work 或其他能读图和执行本地命令的 Agent 中，**导入内层技能包** `~/Moirai/moirai-audible.zip`。用过同号预览版也请重新导入。允许 Agent 读取输入目录、访问本机服务并写入 `~/Movies/Moirai`。
+4. 需要自动混剪时，在蝉妈妈Work 或其他能读图和执行本地命令的 Agent 中，**导入内层技能包** `~/Moirai/moirai-audible.zip`。用过同号预览版也请重新导入。允许 Agent 读取输入目录、访问本机服务并写入 `~/Movies/Moirai`。
+
+### 从素材库开始
+
+在「原片」导入素材，打开「分镜」回看选中的动作，确认可用范围、商品和业务标签。发布分镜后，按顺序加入选镜清单，再从清单建工程。整理素材和手工选镜无需准备参考工程。
+
+也可以只给 Agent 一个文件夹。试试把上方相机样片放进一个新目录，然后发出这条请求。
+
+> 用 Moirai 整理这个目录。把每个分镜的动作、景别和适用位置存入素材库，找出至少 3 秒的拨盘特写。先不建工程。
+
+Skill 会执行 `production library`、`production understand` 和 `moirai_catalog`。同一目录再次整理时，已完成的观察会从当前库读回。仅整理素材不会发布分镜。
 
 ### 素材与参考工程自动混剪
 
-将原片和参考工程分开放置。Moirai 按路径引用原片，制作时请保持原片可访问。把下面两处路径换成实际路径，发给已导入 Skill 的 Agent。
+可直接从原片开始，无需先在素材库操作。`production start` 会调用相同的拆镜和理解流程。将原片和参考工程分开放置。Moirai 按路径引用原片，制作时请保持原片可访问。把下面两处路径换成实际路径，发给已导入 Skill 的 Agent。
 
 ```text
 用 moirai-audible 自动混剪。
 素材文件夹「/实际路径/我的原片」
 参考工程「/实际路径/参考工程.zip」
-只从工程时间线提炼规则，用我的原片输出三套有声 MP4 和对应的可编辑剪映草稿。
+只从工程时间线提炼规则，用我的原片制作有声 MP4 和对应的可编辑剪映草稿。
 完成后列出交付路径和质检结果，素材不足时说明缺口。
 ```
+
+<details>
+<summary><strong>查看这个示例的默认输出与参考工程要求</strong></summary>
+
+双输入流程默认交付参考复刻、局部裂变和品牌新脚本各一版。复刻沿用参考切点，局部裂变默认保留复刻版已有的第 1、3、5 镜，新脚本按段落作用和节奏重新安排镜头。
 
 **参考工程**需有明确主轨和至少两个镜头。可提供含可读 `draft_content.json` 或 `draft_info.json` 的草稿目录或 ZIP，保留引用媒体。
 如果 JYPACK 的时间线不可读，请先用官方剪映打开并重新导出可读草稿。规则只从工程文件提取，复杂叠层、特效和转场可能需要手动调整。
 
+</details>
+
 使用云端模型前请确认素材权限。默认使用系统普通话旁白，不会克隆声音或复用参考音乐。
+
+**检查选镜**　批次中的 `library-readings.json` 记录理解版本，`catalog-matches.json` 列出匹配分镜与理由。用 `visual-plan.json` 核对实剪区间。锁定镜头时长不够时，工具会报告缺口。
 
 **成片和剪映草稿**保存在 `~/Movies/Moirai/batch-…/交付/`。先预览 MP4，再双击同名的 `.app` 还原草稿，工程 ZIP 需与它放在一起。
 也可以打开 `Moirai 导入剪映.app` 选择工程 ZIP。二次编辑需另装剪映专业版，若停在首页，打开同名草稿即可调整画面、字幕和声音。
 
 [选镜、字幕与交付说明](tools/moirai-engine/使用说明.md) · [Skill 使用流程](tools/moirai-engine/moirai-audible/SKILL.md) · [配置与对话微调](tools/moirai-engine/moirai-audible/配置.md) · [macOS 构建及核验](tools/moirai-engine/REPRODUCE.md)
 
-## 在主时间线继续编辑
+### 在主时间线继续编辑
 
 选中素材、字幕或一段时间范围，把它加入对话，让 Agent 调整节奏。你也可以直接拖动片段、调整关键帧、调色和混音，下一轮对话会从最新工程版本继续。
 
@@ -355,16 +450,21 @@ OPENCUT_CODEX_DESKTOP_SYNC=0
 ## 仓库结构
 
 ```text
-apps/web/             Next.js 编辑器、智能剪辑 UI、API 与共享 app-server 客户端
-apps/mcp/             Moirai Cut MCP：工程文件、媒体分析和实时编辑器原子能力
-apps/desktop/         GPUI 原生桌面壳（开发中）
-tools/moirai-engine/  macOS 应用启动器、自动混剪、Skill 与剪映导入器
-rust/                 GPU 合成、效果、遮罩和 WASM 核心
-docs/brand/           Logo、视觉规范与宣传物料
-docs/                 使用、架构、隐私与 Agent 工作规范
+apps/web/src/footage/            素材管理、分镜审核、创作资产和用镜记录
+apps/web/src/app/api/            素材服务代理、主工程读写、装配与交付
+apps/web/src/components/editor/  时间线、参数调整、审片与版本对比
+apps/mcp/src/                    Agent 工具、素材检索、画面配方与工程操作
+apps/desktop/                    GPUI 原生桌面壳（开发中）
+rust/crates/footage/             素材存储、业务标签、分镜检索、制作任务与追溯
+rust/crates/knowledge/           参考工程解析、规则提炼与重排
+rust/crates/interchange/         工程格式转换
+rust/                            还包含 GPU 合成、效果、遮罩和 WASM 核心
+tools/moirai-engine/             macOS 应用启动器、自动混剪、Skill 与剪映导入器
+docs/brand/                      Logo、视觉规范与宣传物料
+docs/                            使用、架构、隐私与 Agent 工作规范
 ```
 
-进一步阅读：
+### 相关文档
 
 - [智能剪辑双向工作流与 Agent 操作规范](docs/agent-smart-edit.md)
 - [FCPXML 1.10 与剪映 / CapCut 工程互通](docs/interchange.md)

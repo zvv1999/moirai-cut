@@ -18,6 +18,8 @@ struct Grant {
     relative: String,
     #[serde(default)]
     sparse: bool,
+    #[serde(default)]
+    source_only: bool,
 }
 #[derive(Serialize, Deserialize)]
 struct External {
@@ -221,7 +223,7 @@ fn register(app: &App, g: Grant, proxy: &Path) -> Result<Value> {
     };
     let rows = app.db.transaction(|db| history::records(db, &g.sha256))?;
     ensure!(
-        !rows.is_empty() && rows.iter().all(|r| r.original_sha256 == g.sha256),
+        (g.source_only || !rows.is_empty()) && rows.iter().all(|r| r.original_sha256 == g.sha256),
         "原片没有可关联的时间段"
     );
     ensure!(storage::hash(path)? == g.sha256, "原片摘要不符");
@@ -261,7 +263,11 @@ fn register(app: &App, g: Grant, proxy: &Path) -> Result<Value> {
     }
     let dir = app.media.source_dir(&s.id);
     let result = (|| -> Result<Value> {
-        let times = timestamps(app, &s)?;
+        let times = if g.source_only {
+            vec![]
+        } else {
+            timestamps(app, &s)?
+        };
         fs::create_dir_all(&dir)?;
         let video = dir.join("preview.mp4");
         let poster = dir.join("poster.jpg");
@@ -303,7 +309,12 @@ fn register(app: &App, g: Grant, proxy: &Path) -> Result<Value> {
             if !managed {
                 store::put(db, LINK, &s.id, &binding)?;
             }
-            let mut value = history::associate(db, &s, &rows, &times)?;
+            // Registering a source for breakdown must not materialize historical windows as shots.
+            let mut value = if g.source_only {
+                json!({"created":0,"shotIds":[]})
+            } else {
+                history::associate(db, &s, &rows, &times)?
+            };
             value["sourceId"] = json!(&s.id);
             value["reused"] = json!(existing.is_some());
             value["file"] = json!(&g.relative);

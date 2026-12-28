@@ -132,13 +132,8 @@ def cost(s, a):
     r = a['row']
     if r['originalEndTicks']-r['originalStartTicks'] < s['durationTicks']:
         return None
-    desc = ' '.join(a[k] for k in ('action','framing','text','evidence'))
-    hits = 0
-    for keyword in s['cue']['any']:
-        if keyword in desc:
-            hits += 40 + 12*(keyword in a['action'])
-        else:
-            hits += min(16, 6*sum(keyword[i:i+2] in desc for i in range(len(keyword)-1)))
+    hits=s.get('catalogScores',{}).get(r.get('shotId'),0)
+    if 'catalogScores' in s and not hits:return None
     # The main timeline takes its canvas from the opening clip. Avoid letting a
     # thumbnail-size asset set the entire project's resolution.
     penalty = 0
@@ -273,36 +268,29 @@ def allocate(c,w,rows,doc,plan):
         a = round(t['start']*HZ/1e6)
         b = round((t['start']+t['duration'])*HZ/1e6)
         original.append(slot(a,b-a,i,line,q))
-    editorial=bool(c.get('screenRevision'))
-    if not editorial:
-        ref,alt = choose(original,usable,locks=c['locks'])
     lines = []
     start = 0
     for section in plan['sections']:
         end = start+section['count']
-        phrase = next(p for p in c['target']['script'] if p['role']==section['role'])
         scripts=c['captions']
-        if editorial:
-            index=len(lines)
-            # Pauses inside a single voice line are not new shots.
-            if len(scripts)==len(plan['shots']):
-                lines+=scripts[index:index+section['count']]
-            else:
-                phases=c['references'][c['templateIndex']]['phases']
-                number=next(i for i,r in enumerate(phases) if r['role']==section['role'])
-                lines+=reflow(scripts[phases[number-1]['through'] if number else 0:phases[number]['through']],plan['shots'][start:end])
+        index=len(lines)
+        # Pauses inside a single voice line are not new shots.
+        if len(scripts)==len(plan['shots']):
+            lines+=scripts[index:index+section['count']]
         else:
-            lines += reflow(phrase['text'].split('，'),plan['shots'][start:end])
+            phases=c['references'][c['templateIndex']]['phases']
+            number=next(i for i,r in enumerate(phases) if r['role']==section['role'])
+            lines+=reflow(scripts[phases[number-1]['through'] if number else 0:phases[number]['through']],plan['shots'][start:end])
         start = end
     for i,(s,line) in enumerate(zip(plan['shots'],lines,strict=True),1):
         fresh.append(slot(s['startTicks'],s['durationTicks'],i,line,s['query']))
-    if editorial:
-        from production_screen import validate
-        from production_diversity import plan as compose
-        spans=validate(w,rows,c['products'][c['sku']])
-        ref,alt,new=compose(w,c,usable,spans,original,fresh,plan['distinctSources'])
-    else:
-        new,_ = choose(fresh,usable,base=ref,distinct=plan['distinctSources'])
+    from production_screen import validate
+    from production_diversity import plan as compose
+    from production_catalog import rank
+    spans=validate(w,rows,c['products'][c['sku']])
+    rank(c,w,usable,original+fresh)
+    ref,alt,new=compose(w,c,usable,spans,original,fresh,plan['distinctSources'])
+    for s in original+fresh:s.pop('catalogScores',None)
     picks = dict(reference=ref,variation=alt,script=new)
     sl = {m:[dict(s,cue=dict(s['cue'],neutral=r['code']=='-'))
              for s,r in zip(fresh if m=='script' else original,selected,strict=True)]

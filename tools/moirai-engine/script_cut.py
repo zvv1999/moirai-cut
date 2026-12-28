@@ -7,8 +7,10 @@ from scan_audio import dump
 HERE = Path(__file__).resolve().parent
 HZ = 120000
 
-def tool(name, /, **kwargs):
+def tool(name, /, *, evidence_dir=None, **kwargs):
     cmd = [HERE / "bin/node", HERE / "work/src/moirai-cli.mjs", "moirai_" + name, "-"]
+    if evidence_dir is not None:
+        cmd.append(str(evidence_dir))
     r = subprocess.run(cmd, input=json.dumps(kwargs), capture_output=True, text=True)
     if r.returncode:
         raise ValueError(r.stderr[-600:] or "素材引擎拒绝了输入")

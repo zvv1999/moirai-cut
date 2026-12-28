@@ -161,7 +161,34 @@ fn describe(db: &Connection, key: &str) -> Result<Value> {
             if r.dictionary_id != policy.digest {
                 stale.push(n)
             }
-            saved.insert(n, r);
+            saved.insert(n, serde_json::to_value(r)?);
+        } else if let Some(id) = &idx.segments[n].shot_id
+            && let Some(shot) = optional::<Shot>(db, "shot", id)?
+            && shot.status != "deleted"
+            && shot.start_ticks == idx.segments[n].start_ticks
+            && shot.end_ticks == idx.segments[n].end_ticks
+            && let semantic = semantics::read(db, &src, &shot, &policy)?
+            && semantic["method"].is_string()
+            && semantic["method"] != "work-source"
+        {
+            // Project the current reading into the source view. No second editable record.
+            if semantic["dictionaryChanged"] == true {
+                stale.push(n);
+            }
+            let r = &semantic["reading"];
+            let suggestion = optional::<Suggestion>(db, "analysis_suggestion", id)?
+                .is_some_and(|v| v.base_revision == shot.revision);
+            saved.insert(n, json!({
+                "at":semantic["at"], "dictionaryId":semantic["dictionaryId"],
+                "semanticKey":semantic["key"], "semanticRevision":semantic["revision"],
+                "input":{"segment":n, "unusableReason":"", "actions":[{
+                    "name":r["action"], "description":r["intent"], "evidence":r["evidence"],
+                    "startSeconds":seconds(shot.start_ticks), "endSeconds":seconds(shot.end_ticks),
+                    "editingNotes":r["replace"], "unsupportedClaims":r["avoid"]
+                }]},
+                "links":[{"shotId":id,"startTicks":shot.start_ticks,
+                    "endTicks":shot.end_ticks,"suggestion":suggestion}]
+            }));
         } else {
             pending.push(n)
         }

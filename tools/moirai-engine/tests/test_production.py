@@ -5,7 +5,7 @@ from production_match import match
 from production_review import binding
 
 def candidate(code,identity,eligible=True):
-    return dict(code=code,row=dict(originalSha256=identity,cardSha256=identity,id=identity,
+    return dict(code=code,row=dict(shotId=identity,originalSha256=identity,cardSha256=identity,id=identity,
         originalStartTicks=10,originalEndTicks=200),frame=2,confidence=99,action="倒水",evidence="水流",text="",
         framing="近景",eligible=eligible,receiptId=identity,atTicks=120)
 
@@ -34,11 +34,18 @@ class PublishedCuts(unittest.TestCase):
     def setUp(self):
         self.input=dict(sku='A',locks=[1,3,5])
         self.rows=[candidate('A',str(i))for i in range(12)]
-        self.slots=[dict(key=str(i),durationTicks=130,cue=dict(any=['倒水']))for i in range(5)]
+        self.slots=[dict(key=str(i),durationTicks=130,catalogScores={str(n):42 for n in range(12)},cue=dict(any=['倒水']))for i in range(5)]
     def test_locked_variation_never_recycles_old_sources(self):
         source=match(self.input,self.rows,self.slots,'reference')
         result=match(self.input,self.rows,self.slots,'variation',source)
         self.assertEqual([a in source for a in result],[True,False,True,False,True])
+    def test_unmatched_text_cannot_bypass_library_ranking(self):
+        slots=self.slots[:1]
+        slots[0]['catalogScores']={'7':50}
+        self.assertEqual(match(self.input,self.rows,slots,'reference'),[self.rows[7]])
+        slots[0]['catalogScores']={}
+        with self.assertRaises(ValueError):match(self.input,self.rows,slots,'reference')
+
     def test_neutral_only_on_explicit_context(self):
         rows=[candidate('-',str(i))for i in range(6)]
         with self.assertRaises(ValueError):match(self.input,rows,self.slots,'script')

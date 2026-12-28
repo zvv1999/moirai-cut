@@ -93,6 +93,8 @@ def candidates(slot,rows,spans,frames,slow=False):
     out=[]
     for row in rows:
         loc=row['loc']
+        hit=slot.get('catalogScores',{}).get(row['row'].get('shotId'),0)
+        if 'catalogScores' in slot and not hit:continue
         possible=[]
         for span in spans[loc]:
             length=min(duration,span['end']-span['start'])
@@ -106,7 +108,6 @@ def candidates(slot,rows,spans,frames,slow=False):
                 pic=tuple(p for t,p in frames[loc] if start<=t<end)
                 if not pic:continue
                 role,detail,roles=describe(span,start,end)
-                hit=sum(22 if t in detail else 4 if t in row['action'] else 0 for t in slot['cue']['any'])
                 score=hit+min(6,row['confidence']-94)+(8 if span['mark']=='净' else 0)
                 # Clean motion, restrained internal cuts, and a usable opening canvas.
                 score-=2*max(0,len(roles)-2)

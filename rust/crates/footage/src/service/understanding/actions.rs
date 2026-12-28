@@ -141,28 +141,33 @@ pub(in crate::service) fn review(
         ensure!(
             (95..=100).contains(&agent.confidence)
                 && agent.neutral == choice.products.is_empty()
-                && agent.receipt_id == s.analysis_run_id,
+                && (s.start_ticks..s.end_ticks).contains(&agent.at_ticks),
             "自动审核缺少商品依据或置信度不足"
         );
-        let idx: Value = store::get(db, "work_source_index_v1", &s.analysis_run_id)?;
-        let src: Source = store::get(db, "source", &s.source_id)?;
-        let row = &idx["row"];
-        ensure!(
-            row["cardSha256"] == agent.card_sha256
-                && row["originalSha256"] == src.sha256
-                && row["receiptId"] == agent.receipt_id
-                && idx["sampleTicks"]
-                    .as_array()
-                    .is_some_and(|ts| ts.contains(&json!(agent.at_ticks)))
-                && row["originalStartTicks"]
-                    .as_i64()
-                    .is_some_and(|a| a <= s.start_ticks)
-                && row["originalEndTicks"]
-                    .as_i64()
-                    .is_some_and(|b| b >= s.end_ticks)
-                && (s.start_ticks..s.end_ticks).contains(&agent.at_ticks),
-            "画面证据与原片、时间或分镜范围不一致"
-        );
+        if matches!(s.input_mode.as_str(), "breakdown" | "ffmpeg" | "work") {
+            semantics::verify(db, s, &choice, agent)?;
+        } else {
+            ensure!(agent.receipt_id == s.analysis_run_id, "分镜来源不符");
+            let idx: Value = store::get(db, "work_source_index_v1", &s.analysis_run_id)?;
+            let src: Source = store::get(db, "source", &s.source_id)?;
+            let row = &idx["row"];
+            ensure!(
+                row["cardSha256"] == agent.card_sha256
+                    && row["originalSha256"] == src.sha256
+                    && row["receiptId"] == agent.receipt_id
+                    && idx["sampleTicks"]
+                        .as_array()
+                        .is_some_and(|ts| ts.contains(&json!(agent.at_ticks)))
+                    && row["originalStartTicks"]
+                        .as_i64()
+                        .is_some_and(|a| a <= s.start_ticks)
+                    && row["originalEndTicks"]
+                        .as_i64()
+                        .is_some_and(|b| b >= s.end_ticks)
+                    && (s.start_ticks..s.end_ticks).contains(&agent.at_ticks),
+                "画面证据与原片、时间或分镜范围不一致"
+            );
+        }
         ("Agent 画面复核", f64::from(agent.confidence) / 100.)
     } else {
         ("人工核对", 1.)

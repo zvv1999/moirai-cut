@@ -2,7 +2,9 @@
 use super::*;
 use std::process::Command;
 mod rank;
+mod screening;
 pub(in crate::service) use rank::score;
+pub(super) use screening::verify;
 const HEAD: &str = "meaning_head_v1";
 const REV: &str = "meaning_revision_v1";
 const REPORT: &str = "meaning_report_v1";
@@ -13,6 +15,7 @@ pub(super) fn router() -> Router<Shared> {
     Router::new()
         .route("/semantics", get(queue).post(commit))
         .route("/semantics/{shot}/{key}", get(frames))
+        .route("/semantics/{shot}/{key}/screening", post(screening::save))
         .route("/semantic-reports/{key}", get(report))
 }
 #[derive(Clone, Serialize, Deserialize)]
@@ -122,6 +125,7 @@ pub(super) fn read(db: &Connection, s: &Source, t: &Shot, p: &Policy) -> Result<
     v["candidates"] = json!(candidates);
     v["suggestedTags"] = json!(business(&r, &p.settings));
     v["businessUse"] = json!(role_name(&r.role));
+    v["screening"] = screening::current(db, t, &v)?;
     v["dictionaryChanged"] = json!(v["dictionaryId"] != p.digest);
     Ok(v)
 }
@@ -288,12 +292,26 @@ async fn queue(State(app): State<Shared>, Query(f): Query<Page>) -> ApiResult<Js
  "items":items.into_iter().skip(f.offset).take(limit).collect::<Vec<_>>()}))
  })?))).await
 }
+fn response(bytes: Vec<u8>) -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, "image/jpeg"),
+            (header::CACHE_CONTROL, "private, no-store"),
+        ],
+        bytes,
+    )
+        .into_response()
+}
 async fn frames(
     State(app): State<Shared>,
     ApiPath((shot, k)): ApiPath<(String, String)>,
 ) -> ApiResult<Response> {
     blocking(move||{
  let (s,t)=app.db.transaction(|db|get_pair(db,&shot,&k))?;
+ let folder=app.media.source_dir(&s.id).join("semantic-frames");
+ fs::create_dir_all(&folder)?;
+ let file=folder.join(format!("{k}.jpg"));
+ if let Some(bytes)=screening::cached(&app,&file,&k)? {return Ok(response(bytes));}
  let path=inspect::original(&app,&s)?;
  let bytes=inspect::scratch(&app,&s,|dir|{
  let out=dir.join("row.jpg");
@@ -302,9 +320,17 @@ async fn frames(
  for v in times(&t){cmd.args(["-ss",&format!("{:.6}",seconds(v)),"-i"]).arg(&path);}
  cmd.args(["-filter_complex","[0:v]scale=300:-2[a];[1:v]scale=300:-2[b];[2:v]scale=300:-2[c];[3:v]scale=300:-2[d];[a][b][c][d]hstack=inputs=4","-frames:v","1","-q:v","3"]).arg(&out);
  app.media.run_command(&mut cmd,90)?;
- ensure!(fs::metadata(&out)?.len()<=4194304,"分镜图过大");Ok(fs::read(out)?)
+ ensure!(fs::metadata(&out)?.len()<=4194304,"分镜图过大");
+ let bytes=fs::read(&out)?;
+ let digest=format!("{:x}", Sha256::digest(&bytes));
+ app.db.transaction(|db| {
+     get_pair(db,&shot,&k)?;
+     fs::rename(&out,&file)?;
+     store::put(db,screening::IMAGE,&k,&digest)
  })?;
- Ok(([(header::CONTENT_TYPE,"image/jpeg"),(header::CACHE_CONTROL,"private, no-store")],bytes).into_response())
+ Ok(bytes)
+ })?;
+ Ok(response(bytes))
  }).await
 }
 

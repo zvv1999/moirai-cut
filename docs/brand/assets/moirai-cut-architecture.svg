@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1120 658" width="1120" height="658" role="img" aria-labelledby="title description">
-  <title id="title">Moirai Cut · 从素材到可编辑的成片</title>
-  <desc id="description">Agent 通过 moirai-audible 调用本机工具。原片沉淀为有商品证据的可用分镜，参考工程沉淀为独立的模板与规则。制作任务在主时间线按帧编排，支持局部编辑。交付视频和剪映草稿后，实际用镜、规则版本和交付信息回写素材库。</desc>
+  <title id="title">Moirai Cut · 从素材库到可编辑工程</title>
+  <desc id="description">素材库界面、Skill 与自动混剪共用分镜、理解记录与检索服务。素材库按原片和区间管理分镜，单独保存商品证据、发布版本、参考工程、模板与规则。制作任务在主时间线按帧编排，支持局部编辑。交付视频和剪映草稿后，实际用镜、规则版本和交付信息回写素材库。</desc>
   <defs>
     <style>
       text{fill:#f2f6fc;font:550 21px Inter,"PingFang SC","Microsoft YaHei",sans-serif}
       .title{font-size:26px;font-weight:650}
       .muted{fill:#adbdce;font-size:18px;font-weight:450}
-      .code{font:16px "SF Mono",Consolas,monospace;letter-spacing:.4px}
+      .code{fill:#9fb1c9;font:16px "SF Mono",Consolas,monospace;letter-spacing:.4px}
       .ice{fill:#78e9f9}
       .iris{fill:#c6b5ff}
       .edge{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
@@ -108,14 +108,14 @@
   </g>
   <text x="100" y="54" class="title">Agent + Skill</text>
   <text x="101" y="80" class="code ice">moirai-audible</text>
-  <path d="M304 36V80" stroke="#42536a"/>
+  <path d="M283 32V83" stroke="#42536a"/>
   <g text-anchor="middle">
-    <text x="414" y="65">分组看图</text>
-    <text x="605" y="65">提炼剪辑规则</text>
-    <text x="792" y="65">编排任务</text>
-    <text x="996" y="65">对话微调</text>
+    <text x="374" y="44" class="code ice">01</text><text x="374" y="76" style="font-size:20px">智能素材拆解</text>
+    <text x="533" y="44" class="code ice">02</text><text x="533" y="76" style="font-size:20px">多模态素材库</text>
+    <text x="685" y="44" class="code iris">03</text><text x="685" y="76" style="font-size:20px">剪辑知识库</text>
+    <text x="837" y="44" class="code iris">04</text><text x="837" y="76" style="font-size:20px">Coding Video</text>
+    <text x="1006" y="44" class="code iris">05</text><text x="1006" y="76" style="font-size:20px">可编辑视频工程</text>
   </g>
-  <path d="M500 57h14m-5 -5 5 5 -5 5M690 57h14m-5 -5 5 5 -5 5M890 57h14m-5 -5 5 5 -5 5" class="edge" stroke="#779eb8"/>
   <path d="M36 110H1084" stroke="#345066"/>
   <g stroke="#59859c" fill="none">
     <path d="M380 110V151M732 110V151" stroke-dasharray="3 4" stroke-width="2"/>
@@ -126,6 +126,8 @@
   <path d="M509 252H594M856 236H873Q885 236 887 224L890 206Q892 195 904 195H938M856 283H873Q885 283 887 295L895 360Q897 372 909 372H938" class="flow"/>
   <use xlink:href="#caret" x="258" y="236"/><use xlink:href="#caret" x="258" y="283"/>
   <use xlink:href="#caret" x="594" y="252"/><use xlink:href="#caret" x="938" y="195"/><use xlink:href="#caret" x="938" y="372"/>
+  <text x="551" y="236" class="muted" text-anchor="middle">选镜</text>
+  <text x="551" y="282" class="muted" text-anchor="middle">装配</text>
   <!-- Input illustration: original footage and a reference edit. -->
   <g transform="translate(105 190)">
     <rect x="-38" y="-26" width="77" height="51" rx="6" transform="translate(-6 -5) rotate(-12)" fill="#1e515d" stroke="#64dcd7" stroke-width="1.5"/>
@@ -171,12 +173,14 @@
     <text x="105" y="288" class="muted">原路径引用</text>
     <text x="105" y="440">参考工程</text>
     <text x="105" y="468" class="muted">读取时间线</text>
-    <text x="380" y="382" class="title">Moirai 素材库</text>
-    <text x="380" y="420" class="muted ice">可用分镜 · SKU 证据</text>
-    <text x="380" y="452" class="muted iris">锁镜模板 · 剪辑规则</text>
-    <text x="732" y="382" class="title">Moirai 主工程</text>
-    <text x="732" y="420" class="muted ice">语义选镜 · 按帧编排</text>
-    <text x="732" y="452" class="muted iris">共享时间线 · 局部编辑</text>
+    <text x="380" y="372" class="title">Moirai 素材库</text>
+    <text x="380" y="400" class="code">shotId · releaseId</text>
+    <text x="380" y="431" class="muted ice">镜头区间 · 语义检索</text>
+    <text x="380" y="459" class="muted iris">SKU 证据 · 剪辑规则</text>
+    <text x="732" y="372" class="title">Moirai 主工程</text>
+    <text x="732" y="400" class="code">project.json · revision</text>
+    <text x="732" y="431" class="muted ice">镜头配方 · 分轨写入</text>
+    <text x="732" y="459" class="muted iris">共享时间线 · 局部编辑</text>
   </g>
   <!-- Playable MP4 and editable draft. -->
   <g transform="translate(1011 191)">

@@ -57,11 +57,10 @@ class TestCold(unittest.TestCase):
         self.assertEqual(min_chars(1.1),1)
         self.assertEqual(min_chars(5),12)
         self.assertEqual(min_chars(11.7),27)
-    def test_long_reference_can_use_continuous_takes(self):
-        from production_intake import take_count, HZ
-        self.assertEqual(take_count(41*HZ, 8*HZ),5)
-        self.assertEqual(take_count(41*HZ, 12*HZ),3)
-        self.assertEqual(take_count(8*HZ, 12*HZ),1)
+    def test_cuts_come_from_library_independent_of_reference(self):
+        from production_library import choose_segments
+        shots=[dict(startTicks=a,endTicks=b,segment=i) for i,(a,b) in enumerate([(0,2),(2,6),(6,8)])]
+        self.assertEqual(choose_segments(shots,[]),([0,1,2],set()))
 
     def test_subject_confidence_cannot_override_a_platform_end_card(self):
         from production_review import unsuitable
@@ -251,25 +250,22 @@ class ReferenceWindows(unittest.TestCase):
         segments = [dict(target_timerange=dict(start=a, duration=b)) for a,b in spans]
         self.assertEqual(reference_lengths(dict(tracks=[dict(segments=segments)]), 0), (700000, 940000))
 
-    def test_thirteen_seconds_can_supply_the_full_locked_opener(self):
-        from production_intake import take_ranges
-        self.assertEqual(take_ranges(1561000, 940000, 700000), [(0, 1561000)])
-        self.assertEqual(take_ranges(1868000, 940000, 700000), [(0, 940000), (940000, 1868000)])
+    def test_long_source_keeps_original_continuous_range(self):
+        from production_library import choose_segments
+        shots=[dict(startTicks=0,endTicks=1561000,segment=0)]
+        self.assertEqual(choose_segments(shots,[]),([0],set()))
+        self.assertEqual(choose_segments(shots,[dict(startTicks=0,endTicks=1561000,id='s')]),([],{'s'}))
 
-    def test_keep_regular_windows_and_usable_short_remainders(self):
-        from production_intake import take_ranges, HZ
-        self.assertEqual(take_ranges(24*HZ, 7*HZ, 4*HZ), [(0,8*HZ),(8*HZ,16*HZ),(16*HZ,24*HZ)])
-        self.assertEqual(take_ranges(11*HZ, 8*HZ, 3*HZ), [(0,8*HZ),(8*HZ,11*HZ)])
-        self.assertEqual(take_ranges(11*HZ, 12*HZ, 5*HZ), [(0,11*HZ)])
+    def test_manual_edit_does_not_get_an_overlapping_candidate(self):
+        from production_library import choose_segments
+        shots=[dict(startTicks=i*10,endTicks=(i+1)*10,segment=i) for i in range(4)]
+        self.assertEqual(choose_segments(shots,[dict(startTicks=3,endTicks=14,id='manual')]),
+                         ([2,3],{'manual'}))
 
-    def test_no_overlap_or_missing_frames_across_window_thresholds(self):
-        from production_intake import take_ranges, HZ
-        for duration in range(1,60):
-            size=duration*HZ+1
-            for target in (3,6,8,9,12,18):
-                spans=take_ranges(size,target*HZ,2*HZ)
-                self.assertEqual(spans[0][0],0)
-                self.assertEqual(spans[-1][1],size)
-                self.assertTrue(all(a<b for a,b in spans))
-                self.assertTrue(all(b==c for (_,b),(c,_) in zip(spans,spans[1:])))
-                self.assertGreaterEqual(max(b-a for a,b in spans),min(size,target*HZ))
+    def test_observations_keep_links_and_rejected_intervals(self):
+        from production_library import choose_segments
+        shots=[dict(startTicks=i*10,endTicks=(i+1)*10,segment=i) for i in range(4)]
+        shots[0]['observation']=dict(links=[])
+        shots[1]['observation']=dict(links=[dict(shotId='old')])
+        shots[2]['shotId']='withdrawn'
+        self.assertEqual(choose_segments(shots,[]),([3],{'old'}))

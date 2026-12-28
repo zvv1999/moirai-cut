@@ -43,50 +43,28 @@ def sheet(w, root, pair):
                 key=key_of([SCHEMA,row, [p['sha256'] for p in pages]]))
 
 
-def reusable(w, inputs):
-    if not inputs.get('profile'):
-        return {}
-    found={}
-    for old in sorted(w.parent.glob('batch-*'),key=lambda p:p.stat().st_mtime,reverse=True):
-        if old==w or old.is_symlink() or not (old/'screen-receipt.json').is_file():
-            continue
-        try:
-            # Shot evidence belongs to the material, independently of deliverability.
-            ev=read(old/'inputs.json')
-            if ev.get('screenRevision')!=SCHEMA or digest(old/'screen-manifest.json')!=ev['screenManifest']:
-                continue
-            ledger=read(old/'visual-ledger.json')
-            if (digest(old/'quality.json')!=ledger.get('qualitySha256') or
-                    any(digest(old/'answers'/f"{r['page']:02}.json")!=r['answerSha256'] for r in ledger['pages'])):
-                continue
-            proof=read(old/'screen-approved.json')
-            if digest(old/'screen-approved.json')!=read(old/'screen-receipt.json')['sha256']:
-                continue
-            if proof['schema']!=SCHEMA or proof['library']!=inputs['libraryId'] or proof['product']!=inputs['profile']:
-                continue
-            for k,row in proof['items'].items():
-                if key_of(row['runs'])==row['hash']:
-                    found.setdefault(k,row['runs'])
-        except (ValueError,KeyError,TypeError,OSError,AttributeError):
-            continue
-    return found
-
-
 def prepare(w,inputs):
     root=Path(inputs['folder'])
     folder=w/'screen'
     folder.mkdir(mode=0o700,exist_ok=False)
     queue=read(w/'queue.json')['pending']
     locs=[f"{p['page']:02}-{j:02}" for p in read(w/'pages.json') for j in range(1,len(p['cards'])+1)]
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        manifest=list(pool.map(lambda pair:sheet(w,root,pair),zip(locs,queue,strict=True)))
-    prior=reusable(w,inputs)
     known={}
     pending=[]
-    for i,item in enumerate(manifest):
+    def prepare_one(pair):
+        loc,row=pair
+        check=(row.get('semantic') or {}).get('screening')
+        if check:
+            count=max(1,math.ceil(2*(row['originalEndTicks']-row['originalStartTicks'])/HZ))
+            return dict(location=loc,count=count,pages=[],key=key_of([SCHEMA,row,[]]))
+        return sheet(w,root,pair)
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        manifest=list(pool.map(prepare_one,zip(locs,queue,strict=True)))
+    for row,item in zip(queue,manifest,strict=True):
         loc=item['location']
-        if i<len(inputs.get('frozenQuality',[])) and item['key'] in prior:
-            known[loc]=prior[item['key']]
+        check=(row.get('semantic') or {}).get('screening')
+        if check:
+            known[loc]=check['runs']
         else:
             pending.append(dict(loc=loc,count=item['count'],images=[p['file']for p in item['pages']]))
     dump(w/'screen-manifest.json',manifest)
@@ -120,7 +98,7 @@ def intervals(item,runs,mark):
 
 
 def validate(w,rows,product):
-    evidence=read(w/'inputs.json')
+    evidence=read(w/('library-plan.json' if (w/'library-plan.json').exists() else 'inputs.json'))
     if (evidence.get('screenRevision')!=SCHEMA or
             digest(w/'screen-manifest.json')!=evidence['screenManifest'] or
             digest(w/'screen-known.json')!=evidence['screenKnown']):
