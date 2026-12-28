@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1120 655" width="1120" height="655" role="img" aria-labelledby="title description">
+  <title id="title">Moirai Cut 从原片、参考工程到交付的系统架构</title>
+  <desc id="description">Agent 通过 moirai-audible 调用本机工具。原片沉淀为有商品证据的可用分镜，参考工程沉淀为独立的模板与规则。制作任务把两类资产装配到 Moirai 主时间线，导出有声视频及剪映草稿，并记录实际用镜、规则版本和交付信息。</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #f5f7fa; font-size: 20px; font-weight: 520 }
+      .title { font-size: 24px; font-weight: 650 }
+      .muted { fill: #b2c0d0; font-size: 17px; font-weight: 450 }
+      .cyan { fill: #77e5f7 }
+      .violet { fill: #c5bcff }
+      .block { fill: url(#sheen); stroke: #263748; stroke-width: 1.5 }
+      .arrow { stroke: #6e8da6; stroke-width: 2.4; fill: none; marker-end: url(#end) }
+      .icon { fill: none; stroke: #79e4f3; stroke-width: 2.35; stroke-linecap: round; stroke-linejoin: round }
+    </style>
+    <pattern id="grid" width="19" height="19" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r=".9" fill="#45637d" opacity=".34"/>
+    </pattern>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#182333"/><stop offset="1" stop-color="#0e131f"/>
+    </linearGradient>
+    <linearGradient id="blueprint" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#143744"/><stop offset=".6" stop-color="#101e2c"/><stop offset="1" stop-color="#15182a"/>
+    </linearGradient>
+    <marker id="end" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+      <path d="M1 1L5 3.5 1 6" fill="none" stroke="#6e8da6" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+    </marker>
+    <marker id="return" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+      <path d="M1 1L5 3.5 1 6" fill="none" stroke="#42cfe5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+    </marker>
+    <g id="cylinder" class="icon">
+      <ellipse cx="0" cy="-8" rx="11" ry="4"/>
+      <path d="M-11 -8V8a11 4 0 0 0 22 0V-8M-11 0a11 4 0 0 0 22 0"/>
+    </g>
+    <g id="tracks">
+      <rect width="216" height="74" rx="8" fill="#090e16"/>
+      <g fill="#5dcbde">
+        <rect x="9" y="11" width="49" height="16" rx="3"/>
+        <rect x="62" y="11" width="87" height="16" rx="3" opacity=".55"/>
+        <rect x="153" y="11" width="54" height="16" rx="3"/>
+      </g>
+      <path d="M19 38H75M88 38H130M151 38H186" stroke="#ac9cfb" stroke-linecap="round" stroke-width="8"/>
+      <path d="M9 55H207" stroke="#234859" stroke-width="15"/>
+      <path d="M14 55h7l3 -3 3 5 3 -6 3 7 3 -3h5l3 3 3 -8 3 9 3 -4h8l3 -5 3 9 3 -6 3 2h5l3 3 3 -8 3 7 3 -2h9l3 -4 3 7 3 -8 3 8 3 -3h10l3 -4 3 7 3 -5 3 2h6l3 -4 3 7 3 -6 3 4 3 -1h9l3 -6 3 10 3 -5 3 3 3 -2h18" stroke="#8cd9e6" fill="none" stroke-width="1.6"/>
+      <path d="M114 4v65" stroke="#eff8ff" stroke-width="2"/>
+      <path d="M108 3h12l-6 7Z" fill="#eff8ff"/>
+    </g>
+  </defs>
+  <rect width="1120" height="655" rx="22" fill="#090b10"/>
+  <rect x="12" y="120" width="1096" height="418" fill="url(#grid)"/>
+  <!-- The host can change without changing the project or library. -->
+  <rect x="32" y="28" width="1056" height="84" rx="14" fill="url(#blueprint)" stroke="#285261" stroke-width="1.5"/>
+  <g class="icon" transform="translate(55 53)">
+    <path d="M5 0H33Q38 0 38 5V20Q38 26 32 26H15L6 33V26H5Q0 26 0 21V5Q0 0 5 0Z"/>
+    <path d="M10 10L15 14 10 18M20 18H27"/>
+  </g>
+  <text class="title" x="113" y="64">Agent + Skill</text>
+  <text class="muted cyan" x="113" y="89">moirai-audible</text>
+  <path d="M311 49V92" stroke="#345565"/>
+  <g text-anchor="middle">
+    <text x="412" y="77">分组看图</text>
+    <text x="601" y="77">理解剪辑意图</text>
+    <text x="790" y="77">编排任务</text>
+    <text x="979" y="77">对话微调</text>
+  </g>
+  <path d="M500 70h13m-5 -5 5 5 -5 5M688 70h13m-5 -5 5 5 -5 5M877 70h13m-5 -5 5 5 -5 5" stroke="#70acbd" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="arrow" d="M393 113V150"/>
+  <path class="arrow" d="M733 113V150"/>
+  <!-- Left to right: source, durable library, editable project, delivery. -->
+  <rect x="32" y="169" width="170" height="131" rx="14" class="block"/>
+  <rect x="32" y="333" width="170" height="131" rx="14" class="block"/>
+  <g class="icon" transform="translate(99 190)">
+    <path d="M1 5Q1 2 4 2H14L19 7H33Q36 7 36 10V26Q36 29 33 29H4Q1 29 1 26Z"/>
+    <path d="M16 12L24 17 16 22Z" fill="#77e5f7" stroke="none"/>
+  </g>
+  <g class="icon" transform="translate(100 353)" style="stroke:#c5bcff">
+    <rect x="0" y="1" width="34" height="27" rx="4"/>
+    <path d="M0 9H34M8 1V9M6 15H16M21 15H28M9 21H24"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="117" y="250">原片目录</text>
+    <text class="muted" x="117" y="277">原路径引用</text>
+    <text x="117" y="414">参考工程</text>
+    <text class="muted" x="117" y="441">读取时间线</text>
+  </g>
+  <path class="arrow" d="M203 235H241"/>
+  <path class="arrow" d="M203 398H241"/>
+  <rect x="250" y="158" width="286" height="316" rx="16" class="block"/>
+  <use xlink:href="#cylinder" transform="translate(285 194)"/>
+  <text x="314" y="203" class="title">Moirai 素材库</text>
+  <rect x="266" y="224" width="254" height="106" rx="11" fill="#132b36"/>
+  <text x="283" y="254" class="cyan">可用分镜</text>
+  <text x="283" y="282" class="muted">动作区间 · SKU 证据</text>
+  <text x="283" y="308" class="muted">业务标签 · 审核版本</text>
+  <rect x="266" y="342" width="254" height="116" rx="11" fill="#212038"/>
+  <text x="283" y="375" class="violet">剪辑知识</text>
+  <text x="283" y="404" class="muted">轨道事实 · 锁镜模板</text>
+  <text x="283" y="430" class="muted">节奏规则 · 字幕样式</text>
+  <path class="arrow" d="M537 277H588"/>
+  <path class="arrow" d="M537 398H588"/>
+  <rect x="597" y="158" width="272" height="316" rx="16" fill="url(#blueprint)" stroke="#368194" stroke-width="1.7"/>
+  <g text-anchor="middle">
+    <text class="title" x="733" y="203">Moirai 主工程</text>
+    <text class="muted" x="733" y="238">语义选镜 · 去重 · 锁镜</text>
+    <text class="muted" x="733" y="266">旁白对齐 · 短字幕</text>
+    <use xlink:href="#tracks" x="625" y="289"/>
+    <text class="cyan" x="733" y="400">共享主时间线</text>
+    <text class="muted" x="733" y="430">审片 · 精修 · 交付校验</text>
+  </g>
+  <path class="arrow" d="M870 235H909"/>
+  <path class="arrow" d="M870 398H909"/>
+  <rect x="918" y="169" width="170" height="131" rx="14" class="block"/>
+  <rect x="918" y="333" width="170" height="131" rx="14" class="block"/>
+  <g class="icon" transform="translate(985 190)">
+    <rect width="36" height="29" rx="5"/>
+    <path d="M14 8L25 14.5 14 21Z" fill="#77e5f7" stroke="none"/>
+  </g>
+  <g class="icon" transform="translate(985 353)" style="stroke:#c5bcff">
+    <path d="M1 8L18 0 35 8 18 16Z M1 15L18 23 35 15 M1 22L18 30 35 22"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="1003" y="250">有声 MP4</text>
+    <text x="1003" y="277" class="muted">播放与审阅</text>
+    <text x="1003" y="414">剪映工程 ZIP</text>
+    <text x="1003" y="441" class="muted">还原可编辑草稿</text>
+  </g>
+  <!-- The main project writes usage and delivery history to the library. -->
+  <path d="M846 475V496Q846 513 829 513H301Q284 513 284 496V481" stroke="#42cfe5" stroke-width="2" fill="none" marker-end="url(#return)"/>
+  <rect x="389" y="496" width="350" height="32" fill="#090b10"/>
+  <text x="564" y="519" text-anchor="middle" class="muted cyan">回写实际用镜、规则版本和交付记录</text>
+  <rect x="32" y="552" width="1056" height="75" rx="12" class="block"/>
+  <g class="icon" transform="translate(57 578)">
+    <rect x="2" y="0" width="24" height="24" rx="5"/>
+    <path d="M8 -4V0M14 -4V0M20 -4V0M8 24V28M14 24V28M20 24V28M-2 7H2M-2 13H2M-2 19H2M26 7H30M26 13H30M26 19H30"/>
+    <rect x="10" y="8" width="8" height="8" rx="1"/>
+  </g>
+  <text x="106" y="597">本机媒体引擎</text>
+  <path d="M266 572V607" stroke="#355060"/>
+  <g class="muted" text-anchor="middle">
+    <text x="353" y="596" class="muted">切点检测</text>
+    <text x="481" y="596" class="muted">逐帧取样</text>
+    <text x="609" y="596" class="muted">裁切检查</text>
+    <text x="737" y="596" class="muted">词级对齐</text>
+    <text x="865" y="596" class="muted">图层渲染</text>
+    <text x="993" y="596" class="muted">音画检查</text>
+  </g>
+</svg>
