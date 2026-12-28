@@ -1,4 +1,4 @@
-![Moirai Cut · 一组素材，三种剪法。12 秒时间线示意图展示复刻、锁镜替换和新脚本重排。](docs/brand/assets/moirai-cut-variants.svg)
+![Moirai Cut · 一组素材，三种剪法。12 秒相机广告时间线展示复刻、锁镜替换和新脚本重排。分镜为 AI 生成的示意画面。](docs/brand/assets/moirai-cut-variants.webp)
 
 <div align="center">
   <p><strong>Moirai Cut</strong> 是本地优先的开源视频编辑器。人与 Agent 共用一条时间线，成片可继续在剪映精修。</p>
